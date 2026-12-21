@@ -1745,3 +1745,18 @@ TEST(Deserialization, OrderedAggregateAndGeneralReaderAgree) {
   EXPECT_THROW(serial_xml::from_xml<Point>("<Point><x>1</x><y>2</y></Point>junk"),
                serial_xml::deserialization_error);
 }
+
+TEST(Deserialization, OrderedVectorFallbackReplacesPartialItems) {
+  struct List {
+    std::vector<int> items{99};
+  };
+  const List input{{1, 2, 3}};
+  EXPECT_EQ(serial_xml::from_xml<List>(clean_to_xml(input)).items, input.items);
+  EXPECT_EQ(serial_xml::from_xml<List>(
+                "<List><items><element>1</element> <element>2</element></items></List>")
+                .items,
+            (std::vector<int>{1, 2}));
+  EXPECT_TRUE(serial_xml::from_xml<List>("<List><items/></List>").items.empty());
+  EXPECT_THROW(serial_xml::from_xml<List>("<List><items><bad/></items></List>"),
+               serial_xml::deserialization_error);
+}

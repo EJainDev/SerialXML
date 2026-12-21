@@ -455,7 +455,7 @@ export template <typename T, typename Schema = void>
 T from_xml(std::string_view xml, const std::string& fixed_name = "") {
   T result{};
   if constexpr (std::is_void_v<Schema> && !std::same_as<T, std::string> &&
-                detail::direct_mapping<T>()) {
+                !detail::direct_vector<T> && detail::direct_mapping<T>()) {
     auto expected = fixed_name.empty() ? detail::root_name<T, T>() : fixed_name;
     if (detail::xml_name(expected)) {
       try {

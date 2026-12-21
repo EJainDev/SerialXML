@@ -100,6 +100,12 @@ struct xml_node {
   explicit xml_node(xml_arena* arena) : resource(arena) {}
 };
 
+template <class T>
+inline constexpr bool direct_vector = false;
+
+template <class T>
+inline constexpr bool direct_vector<std::vector<T>> = !std::same_as<T, bool>;
+
 // Restrict speculative reads to complete, unannotated data mappings. Limit
 // specialization depth so recursive containers always use the general reader.
 template <class T, int Depth = 0>
@@ -108,6 +114,9 @@ consteval bool direct_mapping() {
     return false;
   else if constexpr (std::is_arithmetic_v<T> || std::same_as<T, std::string>)
     return true;
+  else if constexpr (direct_vector<T>)
+    return !direct_vector<typename T::value_type> &&
+           direct_mapping<typename T::value_type, Depth + 1>();
   else if constexpr (std::is_class_v<T> && std::is_aggregate_v<T> && !std::formattable<T, char> &&
                      !std::ranges::range<T>) {
     constexpr auto ctx = std::meta::access_context::current();

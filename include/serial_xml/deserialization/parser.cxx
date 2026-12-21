@@ -27,6 +27,11 @@ class xml_reader {
       if (!consume(closing)) return false;
       value = from_string<T>(token);
       return true;
+    } else if constexpr (direct_vector<T>) {
+      value.clear();
+      while (consume("<element>")) {
+        if (!ordered(value.emplace_back(), "</element>")) return false;
+      }
     } else {
       template for (constexpr auto m :
                     std::define_static_array(std::meta::nonstatic_data_members_of(
