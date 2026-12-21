@@ -1679,3 +1679,15 @@ TEST(Escaping, ValidatesCustomFormatterOutput) {
   };
   EXPECT_THROW(clean_to_xml(InvalidFormattedText{"valid"}), std::invalid_argument);
 }
+
+TEST(Metadata, RenamedAttributeAndChildRoundTrip) {
+  struct Record {
+    [[ = serial_xml::attribute, = serial_xml::name{"key"} ]] int id;
+    [[= serial_xml::name{"text"}]] std::string value;
+  };
+  const auto xml = clean_to_xml(Record{9, "a&b"});
+  EXPECT_EQ(xml, "<Record key=\"9\"><text>a&amp;b</text></Record>");
+  auto result = serial_xml::from_xml<Record>(xml);
+  EXPECT_EQ(result.id, 9);
+  EXPECT_EQ(result.value, "a&b");
+}

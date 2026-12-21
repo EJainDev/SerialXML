@@ -1,7 +1,6 @@
 export module serial_xml:reflection;
 
 import std;
-import structural_tuple;
 import :annotations;
 import :formatting;
 import :validation;
@@ -82,10 +81,15 @@ consteval bool is_stl_handled() {
   return false;
 }
 
+struct member_metadata {
+  bool is_attribute, is_cdata, is_no_iter, is_raw, is_skip, is_unpack;
+  std::pair<char const*, char const*> iter_names;
+  char const* xml_name;
+  bool exclude_empty;
+};
+
 template <std::meta::info m, std::meta::info source = m>
-consteval auto get_annotations()
-    -> structural_tuple::tuple<bool, bool, bool, bool, bool, bool,
-                               std::pair<char const*, char const*>, char const*, bool> {
+consteval member_metadata get_annotations() {
   static constexpr auto annotations = std::define_static_array(std::meta::annotations_of(m));
 
   bool is_attribute = false;
@@ -188,18 +192,17 @@ consteval auto get_annotations()
 
   if (!detail::xml_name(name)) throw std::invalid_argument("Invalid XML member name");
 
-  return structural_tuple::tuple{is_attribute,
-                                 is_cdata,
-                                 is_no_iter,
-                                 is_raw,
-                                 is_skip,
-                                 is_unpack,
-                                 (iter_names.has_value())
-                                     ? std::make_pair(std::define_static_string(iter_names->first),
-                                                      std::define_static_string(iter_names->second))
-                                     : std::make_pair<char const*, char const*>(nullptr, nullptr),
-                                 std::define_static_string(name),
-                                 is_exclude_on_empty};
+  return {is_attribute,
+          is_cdata,
+          is_no_iter,
+          is_raw,
+          is_skip,
+          is_unpack,
+          (iter_names.has_value()) ? std::make_pair(std::define_static_string(iter_names->first),
+                                                    std::define_static_string(iter_names->second))
+                                   : std::make_pair<char const*, char const*>(nullptr, nullptr),
+          std::define_static_string(name),
+          is_exclude_on_empty};
 }
 
 consteval bool is_serializable_member(std::meta::info member) {

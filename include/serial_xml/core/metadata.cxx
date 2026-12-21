@@ -1,7 +1,6 @@
 export module serial_xml:metadata;
 
 import std;
-import structural_tuple;
 import :annotations;
 import :formatting;
 import :validation;
@@ -109,13 +108,8 @@ consteval auto get_members() {
   static constexpr auto members = std::define_static_array(
       std::meta::members_of(container, std::meta::access_context::current()));
 
-  std::vector<
-      std::pair<std::meta::info,
-                structural_tuple::tuple<bool, bool, bool, bool, std::pair<char const*, char const*>,
-                                        char const*, bool>>>
-      child_annotations;
-  std::vector<std::pair<std::meta::info, structural_tuple::tuple<char const*>>>
-      attribute_annotations;
+  using entry = std::pair<std::meta::info, member_metadata>;
+  std::vector<entry> child_annotations, attribute_annotations;
 
   template for (constexpr auto m : members) {
     // A skipped placeholder need not exist on the target.
@@ -125,56 +119,43 @@ consteval auto get_members() {
 
       // Invalid attribute combinations
       static_assert(
-          !(structural_tuple::get<0>(m_annotations) && structural_tuple::get<5>(m_annotations)),
+          !(m_annotations.is_attribute && m_annotations.is_unpack),
           "Cannot have both serial_xml::attribute and serial_xml::unpack annotations on the "
           "same member. If you did not add the unpack annotation, add the "
           "serial_xml::no_unpack annotation to the member. Member name: " +
               std::string(std::meta::identifier_of(m)));
 
       static_assert(
-          !(structural_tuple::get<0>(m_annotations) && structural_tuple::get<1>(m_annotations)),
+          !(m_annotations.is_attribute && m_annotations.is_cdata),
           "Cannot have both serial_xml::attribute and serial_xml::cdata annotations on the "
           "same member. Member name: " +
               std::string(std::meta::identifier_of(m)));
 
-      static_assert(
-          !(structural_tuple::get<0>(m_annotations) && structural_tuple::get<3>(m_annotations)),
-          "Cannot have both serial_xml::attribute and serial_xml::raw annotations on the "
-          "same member. Member name: " +
-              std::string(std::meta::identifier_of(m)));
+      static_assert(!(m_annotations.is_attribute && m_annotations.is_raw),
+                    "Cannot have both serial_xml::attribute and serial_xml::raw annotations on the "
+                    "same member. Member name: " +
+                        std::string(std::meta::identifier_of(m)));
 
       // Invalid child combinations
-      static_assert(
-          !(structural_tuple::get<1>(m_annotations) && structural_tuple::get<3>(m_annotations)),
-          "Cannot have both serial_xml::cdata and serial_xml::raw annotations on the "
-          "same member. Member name: " +
-              std::string(std::meta::identifier_of(m)));
-      static_assert(
-          !(structural_tuple::get<1>(m_annotations) && structural_tuple::get<5>(m_annotations)),
-          "Cannot have both serial_xml::cdata and serial_xml::unpack annotations on the "
-          "same member. Member name: " +
-              std::string(std::meta::identifier_of(m)));
-      static_assert(
-          !(structural_tuple::get<1>(m_annotations) && !structural_tuple::get<2>(m_annotations)),
-          "Cannot have both the serial_xml::cdata annotation and iteration on the "
-          "same member. Member name: " +
-              std::string(std::meta::identifier_of(m)));
+      static_assert(!(m_annotations.is_cdata && m_annotations.is_raw),
+                    "Cannot have both serial_xml::cdata and serial_xml::raw annotations on the "
+                    "same member. Member name: " +
+                        std::string(std::meta::identifier_of(m)));
+      static_assert(!(m_annotations.is_cdata && m_annotations.is_unpack),
+                    "Cannot have both serial_xml::cdata and serial_xml::unpack annotations on the "
+                    "same member. Member name: " +
+                        std::string(std::meta::identifier_of(m)));
+      static_assert(!(m_annotations.is_cdata && !m_annotations.is_no_iter),
+                    "Cannot have both the serial_xml::cdata annotation and iteration on the "
+                    "same member. Member name: " +
+                        std::string(std::meta::identifier_of(m)));
 
-      if constexpr (structural_tuple::get<4>(m_annotations)) {
+      if constexpr (m_annotations.is_skip) {
         continue;
       }
 
-      if constexpr (structural_tuple::get<0>(m_annotations)) {
-        attribute_annotations.push_back(
-            std::make_pair(m, structural_tuple::tuple{structural_tuple::get<7>(m_annotations)}));
-      } else {
-        child_annotations.push_back(std::make_pair(
-            m, structural_tuple::tuple{
-                   structural_tuple::get<1>(m_annotations), structural_tuple::get<2>(m_annotations),
-                   structural_tuple::get<3>(m_annotations), structural_tuple::get<5>(m_annotations),
-                   structural_tuple::get<6>(m_annotations), structural_tuple::get<7>(m_annotations),
-                   structural_tuple::get<8>(m_annotations)}));
-      }
+      auto& fields = m_annotations.is_attribute ? attribute_annotations : child_annotations;
+      fields.emplace_back(m, m_annotations);
     }
   }
 

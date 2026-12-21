@@ -1,7 +1,6 @@
 export module serial_xml:reader;
 
 import std;
-import structural_tuple;
 import :annotations;
 import :formatting;
 import :validation;
@@ -166,7 +165,7 @@ consteval bool has_xml_name() {
 template <std::meta::info M, std::meta::info Source>
 consteval const char* input_member_name() {
   constexpr auto annotations = get_annotations<M, Source>();
-  constexpr auto name = structural_tuple::get<7>(annotations);
+  constexpr auto name = annotations.xml_name;
   if constexpr (is_setter<M>() && !has_xml_name<M>()) {
     std::string field_name(name);
     if (field_name.starts_with("set_"))
@@ -185,14 +184,14 @@ template <std::meta::info M, std::meta::info Source, typename V>
 std::optional<V> read_member(const xml_node& node, std::size_t& cdata_index,
                              bool& raw_scalar_seen) {
   constexpr auto a = get_annotations<M, Source>();
-  constexpr bool attribute = structural_tuple::get<0>(a);
-  constexpr bool cdata = structural_tuple::get<1>(a);
-  constexpr bool no_iter = structural_tuple::get<2>(a);
-  constexpr bool raw = structural_tuple::get<3>(a);
-  constexpr bool unpack = structural_tuple::get<5>(a);
+  constexpr bool attribute = a.is_attribute;
+  constexpr bool cdata = a.is_cdata;
+  constexpr bool no_iter = a.is_no_iter;
+  constexpr bool raw = a.is_raw;
+  constexpr bool unpack = a.is_unpack;
   constexpr auto formatter = get_format<M>();
-  constexpr auto names = structural_tuple::get<6>(a);
-  constexpr bool excluded = structural_tuple::get<8>(a);
+  constexpr auto names = a.iter_names;
+  constexpr bool excluded = a.exclude_empty;
   constexpr bool iterating =
       !attribute &&
       (names.first != nullptr || (is_stl_handled<^^V>() && !no_iter && !optional_type<V>::value));

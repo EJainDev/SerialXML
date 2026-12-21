@@ -1,8 +1,5 @@
 @PACKAGE_INIT@
 
-include(CMakeFindDependencyMacro)
-find_dependency(StructuralTuple CONFIG)
-
 include("${CMAKE_CURRENT_LIST_DIR}/serial_xml_targets.cmake")
 
 if(NOT TARGET serial_xml)

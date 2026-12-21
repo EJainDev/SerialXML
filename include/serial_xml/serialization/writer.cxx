@@ -1,7 +1,6 @@
 export module serial_xml:writer;
 
 import std;
-import structural_tuple;
 import :annotations;
 import :formatting;
 import :validation;
@@ -64,7 +63,7 @@ void to_xml(const T& value, std::string& result, std::string& buffer, bool first
     static constexpr auto m_annotations = m_a.second;
 
     static constexpr auto formatter = get_format<m>();
-    static constexpr auto m_name = structural_tuple::get<0>(m_annotations);
+    static constexpr auto m_name = m_annotations.xml_name;
 
     static constexpr auto view_name = std::string_view(m_name);
 
@@ -89,17 +88,17 @@ void to_xml(const T& value, std::string& result, std::string& buffer, bool first
       static constexpr auto is_std = is_stl_handled<value_m_t<source>>();
       static constexpr auto m_annotations = m_a.second;
 
-      static constexpr auto is_cdata = structural_tuple::get<0>(m_annotations);
-      static constexpr auto is_no_iter = structural_tuple::get<1>(m_annotations);
-      static constexpr auto is_raw = structural_tuple::get<2>(m_annotations);
-      static constexpr auto is_unpack = structural_tuple::get<3>(m_annotations);
+      static constexpr auto is_cdata = m_annotations.is_cdata;
+      static constexpr auto is_no_iter = m_annotations.is_no_iter;
+      static constexpr auto is_raw = m_annotations.is_raw;
+      static constexpr auto is_unpack = m_annotations.is_unpack;
 
       static constexpr auto formatter = get_format<m>();
-      static constexpr auto iter_names = structural_tuple::get<4>(m_annotations);
+      static constexpr auto iter_names = m_annotations.iter_names;
 
-      static constexpr auto m_name = structural_tuple::get<5>(m_annotations);
+      static constexpr auto m_name = m_annotations.xml_name;
 
-      static constexpr auto is_exclude_on_empty = structural_tuple::get<6>(m_annotations);
+      static constexpr auto is_exclude_on_empty = m_annotations.exclude_empty;
 
       static constexpr auto view_name = std::string_view(m_name);
 
