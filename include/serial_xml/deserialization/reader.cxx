@@ -181,8 +181,8 @@ consteval const char* input_member_name() {
 }
 
 template <std::meta::info M, std::meta::info Source, typename V>
-std::optional<V> read_member(const xml_node& node, std::size_t& cdata_index,
-                             bool& raw_scalar_seen) {
+std::optional<V> read_member(const xml_node& node, std::size_t& cdata_index, bool& raw_scalar_seen,
+                             const xml_node* const* indexed = nullptr) {
   constexpr auto a = get_annotations<M, Source>();
   constexpr bool attribute = a.is_attribute;
   constexpr bool cdata = a.is_cdata;
@@ -223,7 +223,7 @@ std::optional<V> read_member(const xml_node& node, std::size_t& cdata_index,
       return std::optional<V>{std::in_place, read_range<V, item_unpack>(node, item_name, true)};
     } else {
       std::string_view wrapper = names.second != nullptr ? names.second : field_name;
-      selected = child(node, wrapper);
+      selected = indexed ? *indexed : child(node, wrapper);
       if (selected)
         return std::optional<V>{std::in_place, read_range<V, item_unpack>(*selected, item_name)};
     }
@@ -250,7 +250,7 @@ std::optional<V> read_member(const xml_node& node, std::size_t& cdata_index,
       }
     }
   } else
-    selected = child(node, field_name);
+    selected = indexed ? *indexed : child(node, field_name);
 
   if (!selected) {
     if constexpr (optional)
@@ -317,11 +317,71 @@ void invoke_setter(T& result, V& value) {
   result.[:Setter:](std::forward<P>(value));
 }
 
+// Generate a static open-addressed name table for wide, flat mappings.
+constexpr std::size_t member_hash(std::string_view key) {
+  std::size_t h = 2166136261u;
+  for (unsigned char c : key) h = (h ^ c) * 16777619u;
+  return h;
+}
+template <std::size_t N>
+struct member_index {
+  std::array<const xml_node*, N> slots{};
+  template <auto Fields>
+  bool build(const xml_node& parent) {
+    static constexpr auto names = [] consteval {
+      std::array<std::string_view, N> keys{};
+      for (std::size_t i = 0; i < N; ++i) keys[i] = Fields[i].second.xml_name;
+      return keys;
+    }();
+    static constexpr auto table = [] consteval {
+      std::array<std::size_t, 2 * N> result{};
+      for (std::size_t i = 0; i < N; ++i) {
+        auto bucket = member_hash(Fields[i].second.xml_name) % result.size();
+        while (result[bucket]) bucket = (bucket + 1) % result.size();
+        result[bucket] = i + 1;
+      }
+      return result;
+    }();
+    std::size_t expected = 0;
+    for (auto& child : parent.children) {
+      if (expected < N && child.name == names[expected]) {
+        slots[expected++] = &child;
+        continue;
+      }
+      for (auto bucket = member_hash(child.name) % table.size(); table[bucket];
+           bucket = (bucket + 1) % table.size()) {
+        auto i = table[bucket] - 1;
+        if (child.name != names[i]) continue;
+        // Let the normal reader report duplicates in assignment order.
+        if (slots[i]) return false;
+        slots[i] = &child;
+        break;
+      }
+      expected = N;
+    }
+    return true;
+  }
+};
+
 template <typename T, typename Schema>
 void read_object(const xml_node& node, T& result) {
   using S = std::conditional_t<std::is_void_v<Schema>, T, Schema>;
   // Reuse serialization's annotation validation and mock field resolution.
-  [[maybe_unused]] constexpr auto validated = get_members<^^S, T>();
+  static constexpr auto fields = get_members<^^S, T>().second;
+  constexpr bool indexable = [] consteval {
+    if (fields.size() < 8) return false;
+    for (std::size_t i = 0; i < fields.size(); ++i) {
+      const auto& [member, a] = fields[i];
+      if (std::meta::is_function(member) || a.is_raw || a.is_cdata || a.iter_names.first)
+        return false;
+      for (std::size_t j = 0; j < i; ++j)
+        if (std::string_view(a.xml_name) == fields[j].second.xml_name) return false;
+    }
+    return true;
+  }();
+  member_index<indexable ? fields.size() : 0> index;
+  bool indexed = false;
+  if constexpr (indexable) indexed = index.template build<fields.data()>(node);
   std::size_t cdata_index = 0;
   bool raw_scalar_seen = false;
   static constexpr auto members =
@@ -349,7 +409,17 @@ void read_object(const xml_node& node, T& result) {
         static_assert(
             requires { result.[:source:] = std::declval<V>(); },
             "Cannot modify XML data member: " + std::string(std::meta::identifier_of(source)));
-        if (auto value = read_member<m, source, V>(node, cdata_index, raw_scalar_seen))
+        const xml_node* const* hit = nullptr;
+        if constexpr (indexable) {
+          constexpr auto slot = [=] consteval {
+            for (std::size_t i = 0; i < fields.size(); ++i)
+              if (fields[i].first == m) return i;
+            return fields.size();
+          }();
+          if constexpr (slot < fields.size())
+            if (indexed) hit = &index.slots[slot];
+        }
+        if (auto value = read_member<m, source, V>(node, cdata_index, raw_scalar_seen, hit))
           result.[:source:] = std::move(*value);
       }
     }

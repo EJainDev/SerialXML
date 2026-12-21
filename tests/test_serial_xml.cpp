@@ -1704,3 +1704,22 @@ TEST(Escaping, ReusesScratchAcrossDifferentLengths) {
     EXPECT_EQ(clean_to_xml(Payload{"ok"}), "<Payload><text>ok</text></Payload>");
   }
 }
+
+TEST(Deserialization, WideObjectPreservesAssignmentOrder) {
+  struct Wide {
+    int a, b, c, d, e, f, g;
+    [[= serial_xml::name{"last"}]] int h;
+  };
+  std::string xml =
+      "<Wide><last>8</last><extra/><b>2</b><c>3</c><d>4</d>"
+      "<e>5</e><f>6</f><g>7</g><a>1</a>";
+  auto value = serial_xml::from_xml<Wide>(xml + "</Wide>");
+  EXPECT_EQ(value.a, 1);
+  EXPECT_EQ(value.h, 8);
+  Wide partial{};
+  EXPECT_THROW(serial_xml::from_xml(partial, xml + "<b>9</b></Wide>"),
+               serial_xml::deserialization_error);
+  EXPECT_EQ(partial.a, 1);
+  EXPECT_EQ(partial.b, 0);
+  EXPECT_THROW(serial_xml::from_xml<Wide>("<Wide/>"), serial_xml::deserialization_error);
+}
