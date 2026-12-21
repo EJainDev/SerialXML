@@ -454,6 +454,17 @@ export template <typename T, typename Schema = void>
   requires(std::is_class_v<T> && std::default_initializable<T>)
 T from_xml(std::string_view xml, const std::string& fixed_name = "") {
   T result{};
+  if constexpr (std::is_void_v<Schema> && !std::same_as<T, std::string> &&
+                detail::direct_mapping<T>()) {
+    auto expected = fixed_name.empty() ? detail::root_name<T, T>() : fixed_name;
+    if (detail::xml_name(expected)) {
+      try {
+        if (detail::xml_reader(xml).direct(result, expected)) return result;
+      } catch (const deserialization_error&) {
+        // Replay through the general reader to preserve validation and error order.
+      }
+    }
+  }
   detail::read_xml<Schema>(result, xml, fixed_name);
   return result;
 }

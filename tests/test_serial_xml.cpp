@@ -1723,3 +1723,25 @@ TEST(Deserialization, WideObjectPreservesAssignmentOrder) {
   EXPECT_EQ(partial.b, 0);
   EXPECT_THROW(serial_xml::from_xml<Wide>("<Wide/>"), serial_xml::deserialization_error);
 }
+
+TEST(Deserialization, OrderedAggregateAndGeneralReaderAgree) {
+  struct Point {
+    int x, y;
+  };
+  struct Label {
+    Point point;
+    std::string text;
+  };
+  const Label input{{1, 2}, "A&B"};
+  const auto xml = serial_xml::to_xml(input);
+  auto parsed = serial_xml::from_xml<Label>(xml);
+  EXPECT_EQ(parsed.point.y, 2);
+  EXPECT_EQ(parsed.text, "A&B");
+  auto reordered = serial_xml::from_xml<Label>(
+      "<Label><point><x>1</x><y>2</y></point><ignored/><text>A&amp;B</text></Label>");
+  EXPECT_EQ(clean_to_xml(reordered), clean_to_xml(input));
+  EXPECT_THROW(serial_xml::from_xml<Point>("<Point><x>1</x><y>bad</y></Point>"),
+               serial_xml::deserialization_error);
+  EXPECT_THROW(serial_xml::from_xml<Point>("<Point><x>1</x><y>2</y></Point>junk"),
+               serial_xml::deserialization_error);
+}

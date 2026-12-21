@@ -1,6 +1,7 @@
 export module serial_xml:nodes;
 
 import std;
+import :reflection;
 import :errors;
 
 namespace serial_xml {
@@ -98,5 +99,35 @@ struct xml_node {
 
   explicit xml_node(xml_arena* arena) : resource(arena) {}
 };
+
+// Restrict speculative reads to complete, unannotated data mappings. Limit
+// specialization depth so recursive containers always use the general reader.
+template <class T, int Depth = 0>
+consteval bool direct_mapping() {
+  if constexpr (Depth >= 8 || std::is_const_v<T> || std::is_volatile_v<T>)
+    return false;
+  else if constexpr (std::is_arithmetic_v<T> || std::same_as<T, std::string>)
+    return true;
+  else if constexpr (std::is_class_v<T> && std::is_aggregate_v<T> && !std::formattable<T, char> &&
+                     !std::ranges::range<T>) {
+    constexpr auto ctx = std::meta::access_context::current();
+    if (!std::meta::bases_of(^^T, ctx).empty() || !std::meta::annotations_of(^^T).empty())
+      return false;
+    for (auto m : std::meta::members_of(^^T, ctx))
+      if (!std::meta::annotations_of(m).empty() ||
+          (is_serializable_member(m) && !std::meta::is_nonstatic_data_member(m)))
+        return false;
+    template for (constexpr auto m :
+                  std::define_static_array(std::meta::nonstatic_data_members_of(^^T, ctx))) {
+      using Field = [:std::meta::type_of(m):];
+      if (!std::meta::has_identifier(m) || std::meta::is_bit_field(m) ||
+          !direct_mapping<Field, Depth + 1>())
+        return false;
+    }
+    return true;
+  } else
+    return false;
+}
+
 }  // namespace detail
 }  // namespace serial_xml

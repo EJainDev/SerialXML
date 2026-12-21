@@ -14,6 +14,39 @@ class xml_reader {
  public:
   explicit xml_reader(std::string_view input) : input_(input) {}
 
+  bool consume(std::string_view token) {
+    if (!input_.substr(position_).starts_with(token)) return false;
+    position_ += token.size();
+    return true;
+  }
+
+  template <class T>
+  bool ordered(T& value, std::string_view closing) {
+    if constexpr (std::is_arithmetic_v<T> || std::same_as<T, std::string>) {
+      auto token = element_text();
+      if (!consume(closing)) return false;
+      value = from_string<T>(token);
+      return true;
+    } else {
+      template for (constexpr auto m :
+                    std::define_static_array(std::meta::nonstatic_data_members_of(
+                        ^^T, std::meta::access_context::current()))) {
+        constexpr auto key = std::meta::identifier_of(m);
+        constexpr auto open = std::define_static_string("<" + std::string(key) + ">");
+        constexpr auto close = std::define_static_string("</" + std::string(key) + ">");
+        if (!consume(open) || !ordered(value.[:m:], close)) return false;
+      }
+    }
+    return consume(closing);
+  }
+
+  template <class T>
+  bool direct(T& result, std::string_view root) {
+    consume("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
+    return consume("<") && consume(root) && consume(">") && ordered(result, "</") &&
+           consume(root) && consume(">") && position_ == input_.size();
+  }
+
   inline xml_node read() {
     if (input_.starts_with("\xEF\xBB\xBF")) position_ = 3;
     whitespace();
