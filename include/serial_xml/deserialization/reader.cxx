@@ -1,0 +1,391 @@
+export module serial_xml:reader;
+
+import std;
+import structural_tuple;
+import :annotations;
+import :formatting;
+import :validation;
+import :reflection;
+import :metadata;
+import :errors;
+import :nodes;
+import :conversion;
+import :parser;
+
+namespace serial_xml {
+namespace detail {
+// Constant schema names let the compiler specialize these comparisons.
+[[gnu::always_inline]] inline const xml_node* child(const xml_node& node, std::string_view name) {
+  const xml_node* found = nullptr;
+  for (const auto& candidate : node.children) {
+    if (candidate.name == name) {
+      if (found) throw deserialization_error("Duplicate element: " + std::string(name));
+      found = &candidate;
+    }
+  }
+  return found;
+}
+[[gnu::always_inline]] inline std::string_view scalar_text(const xml_node& node) {
+  if (!node.children.empty())
+    throw deserialization_error("Unexpected nested element in " + std::string(node.name));
+  if (node.text.empty()) return {};
+  if (node.text.size() == 1) return node.text.front().value;
+  std::size_t size = 0;
+  for (const auto& part : node.text) size += part.value.size();
+  auto* data = static_cast<char*>(node.resource->allocate_record(size, alignof(char)));
+  auto* output = data;
+  for (const auto& part : node.text) {
+    std::memcpy(output, part.value.data(), part.value.size());
+    output += part.value.size();
+  }
+  return {data, size};
+}
+
+template <std::meta::info M, typename Annotation>
+consteval bool annotated() {
+  for (auto annotation : std::meta::annotations_of(M))
+    if (std::meta::type_of(annotation) == ^^Annotation) return true;
+  return false;
+}
+
+template <std::meta::info M>
+consteval bool is_setter() {
+  return is_annotated_setter(M);
+}
+
+// An explicit setter's value type is its single parameter, not its return type.
+template <std::meta::info M>
+consteval std::meta::info input_type() {
+  if constexpr (is_setter<M>()) {
+    static_assert(std::meta::is_function(M), "serial_xml::setter requires a member function");
+    constexpr auto parameters = std::define_static_array(std::meta::parameters_of(M));
+    static_assert(parameters.size() == 1, "serial_xml::setter requires exactly one parameter");
+    static_assert(!std::meta::is_static_member(M),
+                  "serial_xml::setter requires a non-static method");
+    return std::meta::type_of(parameters[0]);
+  } else
+    return value_m_t<M>;
+}
+
+template <std::meta::info Getter, typename T>
+consteval std::meta::info matching_setter() {
+  auto getter_name = std::string(std::meta::identifier_of(Getter));
+  std::string setter_name = "set_" + getter_name;
+  if (getter_name.starts_with("get_"))
+    setter_name = "set_" + getter_name.substr(4);
+  else if (getter_name.starts_with("get") && getter_name.size() > 3 && getter_name[3] >= 'A' &&
+           getter_name[3] <= 'Z')
+    setter_name = "set" + getter_name.substr(3);
+  std::meta::info found{};
+  for (auto candidate : std::meta::members_of(^^T, std::meta::access_context::current())) {
+    if (!std::meta::is_function(candidate) || !std::meta::has_identifier(candidate) ||
+        std::meta::is_constructor(candidate) || std::meta::is_destructor(candidate) ||
+        std::meta::is_static_member(candidate) || std::meta::is_const(candidate) ||
+        std::meta::is_rvalue_reference_qualified(candidate))
+      continue;
+    auto id = std::meta::identifier_of(candidate);
+    if (id != getter_name && id != setter_name) continue;
+    auto parameters = std::meta::parameters_of(candidate);
+    if (parameters.size() != 1) continue;
+    if (std::meta::dealias(std::meta::remove_cvref(std::meta::type_of(parameters[0]))) !=
+        std::meta::dealias(std::meta::remove_cvref(value_m_t<Getter>)))
+      continue;
+    if (found != std::meta::info{}) throw std::logic_error("Ambiguous setter for " + getter_name);
+    found = candidate;
+  }
+  return found;
+}
+
+template <typename T, typename Schema = void>
+void read_object(const xml_node& node, T& result);
+
+template <typename T, bool Unpack>
+T read_value(const xml_node& node) {
+  if constexpr (Unpack) {
+    T result{};
+    read_object(node, result);
+    return result;
+  } else
+    return from_string<T>(scalar_text(node));
+}
+
+template <typename T, bool Unpack>
+T read_range(const xml_node& node, std::string_view item_name, bool raw = false) {
+  std::size_t count = 0;
+  for (const auto& item : node.children) {
+    if (item.name == item_name)
+      ++count;
+    else if (!raw)
+      throw deserialization_error("Unexpected range element: " + std::string(item.name));
+  }
+  if (!raw) {
+    for (const auto& text : node.text)
+      if (!trim(text.value).empty()) throw deserialization_error("Unexpected text in range");
+  }
+  auto item = node.children.begin();
+  return make_range<T>(count, [&](std::size_t) {
+    while (item->name != item_name) ++item;
+    return read_value<typename T::value_type, Unpack>(*item++);
+  });
+}
+
+template <typename T, typename Schema>
+std::string root_name() {
+  constexpr auto type = std::meta::dealias(^^T);
+  constexpr auto schema = std::meta::dealias(^^Schema);
+  template for (constexpr auto annotation :
+                std::define_static_array(std::meta::annotations_of(schema))) {
+    constexpr auto a_type = std::meta::type_of(annotation);
+    if constexpr (std::meta::has_template_arguments(a_type) &&
+                  std::meta::template_of(a_type) == ^^serial_xml::name) {
+      constexpr auto a = std::meta::extract<typename[:a_type:]>(annotation);
+      return a.value;
+    }
+  }
+  if constexpr (std::meta::has_identifier(type))
+    return std::string(std::meta::identifier_of(type));
+  else if constexpr (std::meta::has_template_arguments(type))
+    return std::string(std::meta::identifier_of(std::meta::template_of(type)));
+  else
+    return {};
+}
+}  // namespace detail
+
+namespace detail {
+template <std::meta::info M>
+consteval bool has_xml_name() {
+  for (auto annotation : std::meta::annotations_of(M)) {
+    auto type = std::meta::type_of(annotation);
+    if (std::meta::has_template_arguments(type) &&
+        std::meta::template_of(type) == ^^serial_xml::name)
+      return true;
+  }
+  return false;
+}
+
+template <std::meta::info M, std::meta::info Source>
+consteval const char* input_member_name() {
+  constexpr auto annotations = get_annotations<M, Source>();
+  constexpr auto name = structural_tuple::get<7>(annotations);
+  if constexpr (is_setter<M>() && !has_xml_name<M>()) {
+    std::string field_name(name);
+    if (field_name.starts_with("set_"))
+      field_name.erase(0, 4);
+    else if (field_name.starts_with("set") && field_name.size() > 3 && field_name[3] >= 'A' &&
+             field_name[3] <= 'Z') {
+      field_name.erase(0, 3);
+      field_name[0] = static_cast<char>(field_name[0] - 'A' + 'a');
+    }
+    return std::define_static_string(field_name);
+  } else
+    return name;
+}
+
+template <std::meta::info M, std::meta::info Source, typename V>
+std::optional<V> read_member(const xml_node& node, std::size_t& cdata_index,
+                             bool& raw_scalar_seen) {
+  constexpr auto a = get_annotations<M, Source>();
+  constexpr bool attribute = structural_tuple::get<0>(a);
+  constexpr bool cdata = structural_tuple::get<1>(a);
+  constexpr bool no_iter = structural_tuple::get<2>(a);
+  constexpr bool raw = structural_tuple::get<3>(a);
+  constexpr bool unpack = structural_tuple::get<5>(a);
+  constexpr auto formatter = get_format<M>();
+  constexpr auto names = structural_tuple::get<6>(a);
+  constexpr bool excluded = structural_tuple::get<8>(a);
+  constexpr bool iterating =
+      !attribute &&
+      (names.first != nullptr || (is_stl_handled<^^V>() && !no_iter && !optional_type<V>::value));
+  constexpr bool optional = annotated<M, decltype(serial_xml::optional)>();
+  constexpr std::string_view field_name = input_member_name<M, Source>();
+  static_assert(!(attribute && (cdata || raw || unpack)), "Invalid setter attribute annotations");
+  static_assert(!(cdata && (raw || unpack || !no_iter)), "Invalid setter CDATA annotations");
+  const xml_node* selected = nullptr;
+  xml_node text_node(node.resource);
+  if constexpr (attribute) {
+    for (const auto& [key, value] : node.attributes) {
+      if (key == field_name) {
+        text_node.text.push_back(text_node.resource, {value, false});
+        selected = &text_node;
+      }
+    }
+  } else if constexpr (iterating) {
+    constexpr bool item_unpack =
+        names.first != nullptr
+            ? unpack
+            : unpack || (!std::formattable<typename V::value_type, char> && formatter.is_empty());
+    std::string_view item_name = names.first != nullptr ? names.first : "element";
+    if constexpr (raw) {
+      if constexpr (optional) {
+        if (std::ranges::none_of(node.children,
+                                 [&](const auto& item) { return item.name == item_name; }))
+          return std::nullopt;
+      }
+      return std::optional<V>{std::in_place, read_range<V, item_unpack>(node, item_name, true)};
+    } else {
+      std::string_view wrapper = names.second != nullptr ? names.second : field_name;
+      selected = child(node, wrapper);
+      if (selected)
+        return std::optional<V>{std::in_place, read_range<V, item_unpack>(*selected, item_name)};
+    }
+  } else if constexpr (raw && !unpack && (!optional_type<V>::value || no_iter)) {
+    if (raw_scalar_seen)
+      throw deserialization_error("Multiple raw scalar members cannot be separated");
+    raw_scalar_seen = true;
+    for (const auto& part : node.text)
+      if (!part.cdata) text_node.text.push_back(text_node.resource, part);
+    if constexpr (optional) {
+      if (text_node.text.empty()) return std::nullopt;
+    }
+    selected = &text_node;
+  } else if constexpr (cdata && !(std::is_arithmetic_v<typename scalar_type<V>::type> &&
+                                  formatter.is_empty())) {
+    // to_xml emits CDATA directly into the parent, without a member tag.
+    std::size_t current = 0;
+    for (const auto& part : node.text) {
+      if (part.cdata && current++ == cdata_index) {
+        text_node.text.push_back(text_node.resource, part);
+        selected = &text_node;
+        ++cdata_index;
+        break;
+      }
+    }
+  } else
+    selected = child(node, field_name);
+
+  if (!selected) {
+    if constexpr (optional)
+      return std::nullopt;
+    else if constexpr (optional_type<V>::value)
+      return std::optional<V>{std::in_place, V{}};
+    else if constexpr (excluded && iterating && names.first == nullptr && !attribute)
+      return std::optional<V>{std::in_place, V{}};
+    else
+      throw deserialization_error("Missing required member: " + std::string(node.name) + "." +
+                                  std::string(field_name));
+  }
+  if constexpr (iterating) {
+    std::unreachable();  // A present range returned above; an absent range was handled above.
+  } else if constexpr (optional_type<V>::value && unpack && !attribute) {
+    using E = typename V::value_type;
+    return std::optional<V>{std::in_place, read_value<E, true>(*selected)};
+  } else
+    return std::optional<V>{std::in_place, read_value < V, unpack && !attribute > (*selected)};
+}
+
+template <std::meta::info M, typename T>
+consteval std::meta::info resolve_input_member() {
+  if constexpr (!is_setter<M>())
+    return resolve_member<M, T>();
+  else if constexpr (std::meta::parent_of(M) == std::meta::dealias(^^T))
+    return M;
+  else {
+    std::meta::info found{};
+    for (auto candidate : std::meta::members_of(^^T, std::meta::access_context::current())) {
+      if (!std::meta::is_function(candidate) || !std::meta::has_identifier(candidate) ||
+          std::meta::is_constructor(candidate) || std::meta::is_destructor(candidate) ||
+          std::meta::is_static_member(candidate) || std::meta::is_const(candidate) ||
+          std::meta::is_rvalue_reference_qualified(candidate))
+        continue;
+      if (std::meta::identifier_of(candidate) == std::meta::identifier_of(M) &&
+          std::meta::parameters_of(candidate).size() == 1) {
+        if (found != std::meta::info{}) throw std::logic_error("Ambiguous mock setter");
+        found = candidate;
+      }
+    }
+    if (found == std::meta::info{}) throw std::logic_error("No accessible method for mock setter");
+    return found;
+  }
+}
+
+template <std::meta::info Setter, typename Schema>
+consteval bool explicitly_selected_setter() {
+  for (auto member : std::meta::members_of(^^Schema, std::meta::access_context::current())) {
+    if (!std::meta::is_function(member) || !std::meta::has_identifier(member)) continue;
+    for (auto annotation : std::meta::annotations_of(member)) {
+      if ((std::meta::type_of(annotation) == ^^decltype(serial_xml::setter)) &&
+          std::meta::identifier_of(member) == std::meta::identifier_of(Setter))
+        return true;
+    }
+  }
+  return false;
+}
+
+template <std::meta::info Setter, typename T, typename V>
+void invoke_setter(T& result, V& value) {
+  constexpr auto parameter = std::meta::type_of(std::meta::parameters_of(Setter)[0]);
+  using P = [:parameter:];
+  result.[:Setter:](std::forward<P>(value));
+}
+
+template <typename T, typename Schema>
+void read_object(const xml_node& node, T& result) {
+  using S = std::conditional_t<std::is_void_v<Schema>, T, Schema>;
+  // Reuse serialization's annotation validation and mock field resolution.
+  [[maybe_unused]] constexpr auto validated = get_members<^^S, T>();
+  std::size_t cdata_index = 0;
+  bool raw_scalar_seen = false;
+  static constexpr auto members =
+      std::define_static_array(std::meta::members_of(^^S, std::meta::access_context::current()));
+  template for (constexpr auto m : members) {
+    if constexpr (!is_skipped_member(m) && (is_serializable_member(m) || is_setter<m>())) {
+      constexpr auto source = resolve_input_member<m, T>();
+      if constexpr (is_setter<m>()) {
+        [[maybe_unused]] constexpr auto checked = input_type<m>();
+        using V = value_t<source>;
+        if (auto value = read_member<m, source, V>(node, cdata_index, raw_scalar_seen))
+          invoke_setter<source>(result, *value);
+      } else if constexpr (std::meta::is_function(source)) {
+        constexpr auto setter = matching_setter<source, T>();
+        if constexpr (setter != std::meta::info{}) {
+          if constexpr (!explicitly_selected_setter<setter, S>()) {
+            using V = value_t<source>;
+            if (auto value = read_member<m, source, V>(node, cdata_index, raw_scalar_seen))
+              invoke_setter<setter>(result, *value);
+          }
+        }
+        // Read-only getters are serialization-only and intentionally ignored.
+      } else {
+        using V = value_t<source>;
+        static_assert(
+            requires { result.[:source:] = std::declval<V>(); },
+            "Cannot modify XML data member: " + std::string(std::meta::identifier_of(source)));
+        if (auto value = read_member<m, source, V>(node, cdata_index, raw_scalar_seen))
+          result.[:source:] = std::move(*value);
+      }
+    }
+  }
+}
+}  // namespace detail
+
+namespace detail {
+template <typename Schema, typename T>
+void read_xml(T& result, std::string_view xml, const std::string& fixed_name) {
+  xml_reader reader(xml);
+  auto root = reader.read();
+  using S = std::conditional_t<std::is_void_v<Schema>, T, Schema>;
+  auto expected = fixed_name.empty() ? root_name<T, S>() : fixed_name;
+  if (!xml_name(expected)) throw std::invalid_argument("Invalid XML root name");
+  if (root.name != expected) throw deserialization_error("Expected root element: " + expected);
+  read_object<T, Schema>(root, result);
+}
+}  // namespace detail
+
+// The in-place form snapshots XML so assigning to a field that owns the input
+// cannot invalidate the parser's borrowed text. XML is fully parsed before
+// assignments; conversion/setter failures can leave a target partially updated.
+export template <typename Schema = void, typename T>
+  requires(std::is_class_v<T> && !std::convertible_to<T&, std::string_view>)
+void from_xml(T& result, std::string_view xml, const std::string& fixed_name = "") {
+  const std::string stable_input(xml);
+  detail::read_xml<Schema>(result, stable_input, fixed_name);
+}
+
+export template <typename T, typename Schema = void>
+  requires(std::is_class_v<T> && std::default_initializable<T>)
+T from_xml(std::string_view xml, const std::string& fixed_name = "") {
+  T result{};
+  detail::read_xml<Schema>(result, xml, fixed_name);
+  return result;
+}
+}  // namespace serial_xml

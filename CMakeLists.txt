@@ -51,6 +51,8 @@ endif()
 add_library(serial_xml STATIC)
 add_library(serial_xml::serial_xml ALIAS serial_xml)
 target_compile_options(serial_xml PUBLIC -freflection)
+# GCC can ICE when lazily loading consteval definitions across partitions.
+target_compile_options(serial_xml PUBLIC $<$<CXX_COMPILER_ID:GNU>:-fno-module-lazy>)
 target_sources(
   serial_xml
   PUBLIC FILE_SET
@@ -58,9 +60,24 @@ target_sources(
          TYPE
          CXX_MODULES
          BASE_DIRS
-         "${CMAKE_CURRENT_SOURCE_DIR}/include"
+         "${CMAKE_CURRENT_SOURCE_DIR}/include/serial_xml"
          FILES
-         "${CMAKE_CURRENT_SOURCE_DIR}/include/serial_xml.cxx")
+         "include/serial_xml/serial_xml.cxx"
+         "include/serial_xml/core/validation.cxx"
+         "include/serial_xml/core/annotations.cxx"
+         "include/serial_xml/serialization/formatting.cxx"
+         "include/serial_xml/core/reflection.cxx"
+         "include/serial_xml/core/metadata.cxx"
+         "include/serial_xml/serialization/escaping.cxx"
+         "include/serial_xml/serialization/attributes.cxx"
+         "include/serial_xml/serialization/containers.cxx"
+         "include/serial_xml/serialization/writer.cxx"
+         "include/serial_xml/core/errors.cxx"
+         "include/serial_xml/deserialization/conversion.cxx"
+         "include/serial_xml/deserialization/nodes.cxx"
+         "include/serial_xml/deserialization/parser.cxx"
+         "include/serial_xml/deserialization/reader.cxx"
+         "include/serial_xml/serialization/prettify.cxx")
 target_include_directories(
   serial_xml PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
                     $<INSTALL_INTERFACE:include>)
