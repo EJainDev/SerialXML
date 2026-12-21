@@ -10,7 +10,7 @@ project = "SerialXML"
 author = "SerialXML contributors"
 html_show_copyright = False
 version = "1.0"
-release = "1.0.0"
+release = "1.0.2"
 
 extensions = ["myst_parser", "cpp26"]
 source_suffix = {".rst": "restructuredtext", ".md": "markdown"}
