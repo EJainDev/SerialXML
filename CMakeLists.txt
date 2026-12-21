@@ -11,21 +11,8 @@ set(CMAKE_CXX_MODULE_STD 1)
 
 project(
   SerialXML
-  VERSION 1.0.0
+  VERSION 1.0.2
   LANGUAGES CXX)
-
-include(FetchContent)
-
-find_package(StructuralTuple QUIET)
-
-if(NOT StructuralTuple_FOUND)
-  FetchContent_Declare(
-    structural_tuple
-    GIT_REPOSITORY https://github.com/EJainDev/StructuralTuple.git
-    GIT_TAG 7ad88be28ceece1d6d41da72754c6cf2c969fd6d)
-
-  FetchContent_MakeAvailable(structural_tuple)
-endif()
 
 option(BUILD_TESTS "Enable building of tests" OFF)
 option(BUILD_EXAMPLES "Enable building of examples" ${PROJECT_IS_TOP_LEVEL})
@@ -41,16 +28,12 @@ endif()
 
 # Library
 
-# StructuralTuple's current release sets reflection flags only in its directory.
-# Export them on the fetched target too, including its standard-module
-# dependency.
-if(TARGET structural_tuple AND NOT StructuralTuple_FOUND)
-  target_compile_options(structural_tuple PUBLIC -freflection)
-endif()
-
 add_library(serial_xml STATIC)
+target_compile_features(serial_xml PUBLIC cxx_std_26)
 add_library(serial_xml::serial_xml ALIAS serial_xml)
 target_compile_options(serial_xml PUBLIC -freflection)
+# GCC can ICE when lazily loading consteval definitions across partitions.
+target_compile_options(serial_xml PUBLIC $<$<CXX_COMPILER_ID:GNU>:-fno-module-lazy>)
 target_sources(
   serial_xml
   PUBLIC FILE_SET
@@ -58,18 +41,27 @@ target_sources(
          TYPE
          CXX_MODULES
          BASE_DIRS
-         "${CMAKE_CURRENT_SOURCE_DIR}/include"
+         "${CMAKE_CURRENT_SOURCE_DIR}/include/serial_xml"
          FILES
-         "${CMAKE_CURRENT_SOURCE_DIR}/include/serial_xml.cxx")
+         "include/serial_xml/serial_xml.cxx"
+         "include/serial_xml/core/validation.cxx"
+         "include/serial_xml/core/annotations.cxx"
+         "include/serial_xml/serialization/formatting.cxx"
+         "include/serial_xml/core/reflection.cxx"
+         "include/serial_xml/core/metadata.cxx"
+         "include/serial_xml/serialization/escaping.cxx"
+         "include/serial_xml/serialization/attributes.cxx"
+         "include/serial_xml/serialization/containers.cxx"
+         "include/serial_xml/serialization/writer.cxx"
+         "include/serial_xml/core/errors.cxx"
+         "include/serial_xml/deserialization/conversion.cxx"
+         "include/serial_xml/deserialization/nodes.cxx"
+         "include/serial_xml/deserialization/parser.cxx"
+         "include/serial_xml/deserialization/reader.cxx"
+         "include/serial_xml/serialization/prettify.cxx")
 target_include_directories(
   serial_xml PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
                     $<INSTALL_INTERFACE:include>)
-if(TARGET structural_tuple::structural_tuple)
-  target_link_libraries(serial_xml PUBLIC structural_tuple::structural_tuple)
-else()
-  target_link_libraries(serial_xml PUBLIC structural_tuple)
-endif()
-target_compile_features(serial_xml PUBLIC cxx_std_26)
 
 # Installation configuration
 

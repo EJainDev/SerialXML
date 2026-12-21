@@ -10,7 +10,7 @@
 | C++ standard | 26 | Required by the library |
 
 The dev container uses GCC 16.2.0 and CMake 4.4.3. Other compilers are not currently
-supported. StructuralTuple is pinned to a tested commit.
+supported.
 
 ## Create a consumer application
 
@@ -69,8 +69,7 @@ target_link_libraries(my_app PRIVATE serial_xml::serial_xml)
 ```
 
 Configure your application with `-DCMAKE_PREFIX_PATH="$HOME/.local"` for this
-install prefix. A source install also installs the fetched StructuralTuple dependency;
-if using an existing StructuralTuple package, make its prefix available to consumers too.
+install prefix.
 Reflection compiler options and the C++26 requirement propagate from the library target.
 FetchContent builds default to disabling examples and benchmarks when embedded.
 
@@ -102,7 +101,7 @@ Restored value: 42
 | Reflection syntax is rejected | Use the required GCC build; a `-std=c++26` flag alone does not supply reflection support. |
 | CMake rejects the experimental `import std` key | Match the opt-in key to your CMake version, before `project()`. The configuration above covers the repository's supported versions. |
 | `serial_xml` cannot be imported | Link the executable to `serial_xml::serial_xml` and let CMake build the module. |
-| A package cannot be found after source installation | Set `CMAKE_PREFIX_PATH` to the installation prefix and make StructuralTuple available too. |
+| A package cannot be found after source installation | Set `CMAKE_PREFIX_PATH` to the installation prefix. |
 | Benchmarks fail while building the repository | Configure with `-DBUILD_BENCHMARKS=OFF` if Boost Serialization or cereal is unavailable. |
 
 After changing the compiler, configure a new build directory to avoid reusing

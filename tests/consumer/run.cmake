@@ -11,14 +11,6 @@ function(run)
   endif()
 endfunction()
 set(smoke "${SERIAL_XML_BINARY_DIR}/consumer-smoke")
-set(dependency_args)
-if(EXISTS "${SERIAL_XML_BINARY_DIR}/_deps/structural_tuple-src")
-  list(
-    APPEND
-    dependency_args
-    "-DFETCHCONTENT_SOURCE_DIR_STRUCTURAL_TUPLE=${SERIAL_XML_BINARY_DIR}/_deps/structural_tuple-src"
-  )
-endif()
 run("${CMAKE_COMMAND}"
     -S
     "${SERIAL_XML_SOURCE_DIR}/tests/consumer"
@@ -27,7 +19,7 @@ run("${CMAKE_COMMAND}"
     -G
     Ninja
     "-DSERIAL_XML_SOURCE_DIR=${SERIAL_XML_SOURCE_DIR}"
-    ${dependency_args})
+)
 run("${CMAKE_COMMAND}" --build "${smoke}/fetch" --target consumer)
 run("${smoke}/fetch/consumer")
 foreach(case RANGE 1 6)
@@ -79,6 +71,6 @@ run("${CMAKE_COMMAND}"
     -G
     Ninja
     "-DFETCHCONTENT_SOURCE_DIR_SERIAL_XML=${SERIAL_XML_SOURCE_DIR}"
-    ${dependency_args})
+)
 run("${CMAKE_COMMAND}" --build "${smoke}/readme-build" --target my_app)
 run("${smoke}/readme-build/my_app")

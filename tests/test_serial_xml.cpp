@@ -1679,3 +1679,84 @@ TEST(Escaping, ValidatesCustomFormatterOutput) {
   };
   EXPECT_THROW(clean_to_xml(InvalidFormattedText{"valid"}), std::invalid_argument);
 }
+
+TEST(Metadata, RenamedAttributeAndChildRoundTrip) {
+  struct Record {
+    [[ = serial_xml::attribute, = serial_xml::name{"key"} ]] int id;
+    [[= serial_xml::name{"text"}]] std::string value;
+  };
+  const auto xml = clean_to_xml(Record{9, "a&b"});
+  EXPECT_EQ(xml, "<Record key=\"9\"><text>a&amp;b</text></Record>");
+  auto result = serial_xml::from_xml<Record>(xml);
+  EXPECT_EQ(result.id, 9);
+  EXPECT_EQ(result.value, "a&b");
+}
+
+TEST(Escaping, ReusesScratchAcrossDifferentLengths) {
+  struct Payload {
+    std::string text;
+  };
+  for (auto n : {257, 1, 64, 65}) {
+    std::string expected;
+    for (int i = 0; i < n; ++i) expected += "&amp;";
+    EXPECT_EQ(clean_to_xml(Payload{std::string(n, '&')}),
+              "<Payload><text>" + expected + "</text></Payload>");
+    EXPECT_EQ(clean_to_xml(Payload{"ok"}), "<Payload><text>ok</text></Payload>");
+  }
+}
+
+TEST(Deserialization, WideObjectPreservesAssignmentOrder) {
+  struct Wide {
+    int a, b, c, d, e, f, g;
+    [[= serial_xml::name{"last"}]] int h;
+  };
+  std::string xml =
+      "<Wide><last>8</last><extra/><b>2</b><c>3</c><d>4</d>"
+      "<e>5</e><f>6</f><g>7</g><a>1</a>";
+  auto value = serial_xml::from_xml<Wide>(xml + "</Wide>");
+  EXPECT_EQ(value.a, 1);
+  EXPECT_EQ(value.h, 8);
+  Wide partial{};
+  EXPECT_THROW(serial_xml::from_xml(partial, xml + "<b>9</b></Wide>"),
+               serial_xml::deserialization_error);
+  EXPECT_EQ(partial.a, 1);
+  EXPECT_EQ(partial.b, 0);
+  EXPECT_THROW(serial_xml::from_xml<Wide>("<Wide/>"), serial_xml::deserialization_error);
+}
+
+TEST(Deserialization, OrderedAggregateAndGeneralReaderAgree) {
+  struct Point {
+    int x, y;
+  };
+  struct Label {
+    Point point;
+    std::string text;
+  };
+  const Label input{{1, 2}, "A&B"};
+  const auto xml = serial_xml::to_xml(input);
+  auto parsed = serial_xml::from_xml<Label>(xml);
+  EXPECT_EQ(parsed.point.y, 2);
+  EXPECT_EQ(parsed.text, "A&B");
+  auto reordered = serial_xml::from_xml<Label>(
+      "<Label><point><x>1</x><y>2</y></point><ignored/><text>A&amp;B</text></Label>");
+  EXPECT_EQ(clean_to_xml(reordered), clean_to_xml(input));
+  EXPECT_THROW(serial_xml::from_xml<Point>("<Point><x>1</x><y>bad</y></Point>"),
+               serial_xml::deserialization_error);
+  EXPECT_THROW(serial_xml::from_xml<Point>("<Point><x>1</x><y>2</y></Point>junk"),
+               serial_xml::deserialization_error);
+}
+
+TEST(Deserialization, OrderedVectorFallbackReplacesPartialItems) {
+  struct List {
+    std::vector<int> items{99};
+  };
+  const List input{{1, 2, 3}};
+  EXPECT_EQ(serial_xml::from_xml<List>(clean_to_xml(input)).items, input.items);
+  EXPECT_EQ(serial_xml::from_xml<List>(
+                "<List><items><element>1</element> <element>2</element></items></List>")
+                .items,
+            (std::vector<int>{1, 2}));
+  EXPECT_TRUE(serial_xml::from_xml<List>("<List><items/></List>").items.empty());
+  EXPECT_THROW(serial_xml::from_xml<List>("<List><items><bad/></items></List>"),
+               serial_xml::deserialization_error);
+}

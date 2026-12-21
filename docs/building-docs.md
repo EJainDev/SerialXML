@@ -54,7 +54,7 @@ for supported hosting options. The public URL is optional for local builds.
   `_snippets/tutorials/`; compile and run each checkpoint when editing a lesson. How-to guides should begin with a task and link to the relevant
   reference rather than repeat its contract.
 - `api.rst` is an indexed, curated reference to the exported symbols in
-  `include/serial_xml.cxx`. Update its signatures and behavior descriptions when
+  `include/serial_xml/`. Update its signatures and behavior descriptions when
   the public API changes. The reference does not require a reflection-aware
   Doxygen parser or a C++ compilation step.
 - Recipes under `how-to/` include complete, focused programs from

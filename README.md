@@ -116,7 +116,7 @@ See [Installation](#installation) for the CMake setup, or jump to
 | C++ standard | 26 | Required by the library |
 
 The dev container uses GCC 16.2.0 and CMake 4.4.3. Other compilers are not currently
-supported. StructuralTuple is pinned to a tested commit.
+supported.
 
 ### CMake FetchContent (recommended)
 
@@ -165,8 +165,7 @@ target_link_libraries(my_app PRIVATE serial_xml::serial_xml)
 ```
 
 Configure your application with `-DCMAKE_PREFIX_PATH="$HOME/.local"` for this
-install prefix. A source install also installs the fetched StructuralTuple dependency;
-if using an existing StructuralTuple package, make its prefix available to consumers too.
+install prefix.
 Reflection compiler options and the C++26 requirement propagate from the library target.
 FetchContent builds default to disabling examples and benchmarks when embedded.
 
