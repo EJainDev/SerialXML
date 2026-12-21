@@ -1691,3 +1691,16 @@ TEST(Metadata, RenamedAttributeAndChildRoundTrip) {
   EXPECT_EQ(result.id, 9);
   EXPECT_EQ(result.value, "a&b");
 }
+
+TEST(Escaping, ReusesScratchAcrossDifferentLengths) {
+  struct Payload {
+    std::string text;
+  };
+  for (auto n : {257, 1, 64, 65}) {
+    std::string expected;
+    for (int i = 0; i < n; ++i) expected += "&amp;";
+    EXPECT_EQ(clean_to_xml(Payload{std::string(n, '&')}),
+              "<Payload><text>" + expected + "</text></Payload>");
+    EXPECT_EQ(clean_to_xml(Payload{"ok"}), "<Payload><text>ok</text></Payload>");
+  }
+}

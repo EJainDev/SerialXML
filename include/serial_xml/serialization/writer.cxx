@@ -171,13 +171,16 @@ auto to_xml(const T& value, bool first = true, const std::string& fixed_name = "
   std::string result;
   std::string buffer;
 
-  result.reserve(4096);
-  buffer.reserve(256);
+  // Repeated item tags can exhaust a small buffer before the first few values.
+  constexpr auto initial_capacity = [] consteval {
+    using S = std::conditional_t<std::is_void_v<Schema>, T, Schema>;
+    for (const auto& field : get_members<std::meta::dealias(^^S), T>().second)
+      if (!field.second.is_no_iter) return 4096;
+    return 128;
+  }();
+  result.reserve(initial_capacity);
 
   to_xml<Schema>(value, result, buffer, first, fixed_name);
-
-  escape_flags.clear();
-  escape_flags.shrink_to_fit();
 
   return result;
 }
