@@ -1,8 +1,6 @@
 # Annotation reference
 
-This library is annotation driven. Most customization points are exposed via
-C++26 annotations, so the XML structure stays visually associated with the C++
-definition.
+Use `serial_xml::name` on a type to change the root or on a member to change its XML name. Add `serial_xml::attribute` to read and write a field on the opening tag. The [quick start](quickstart.md) uses both annotations.
 
 By default, members become child elements named after the member. Classes that
 cannot be formatted are unpacked into their own members. Many STL ranges and

@@ -1,36 +1,11 @@
-/* Extend Furo with the README banner's blue, cyan, and navy palette and task navigation. */
 body {
   --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-stack--monospace: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
-article h1 { font-size: 2rem; line-height: 1.25; letter-spacing: -0.025em; }
-article h2 { letter-spacing: -0.02em; }
-/* Shift subheadings down one step in Furo's type scale. */
-article h2 { font-size: 1.4rem; }
 article h3 { font-size: 1.15rem; }
 article h4 { font-size: 1.125em; }
 article h5 { font-size: 1em; }
 article h6 { font-size: .875em; }
-.serialxml-banner {
-  display: block;
-  width: 100%;
-  height: auto;
-  background: #fff;
-  border-radius: 6px;
-  border: 1px solid var(--color-background-border);
-  margin-bottom: 1.2rem;
-}
-.serialxml-badges { display: flex; flex-wrap: wrap; gap: .55rem; margin: 1.25rem 0; }
-.serialxml-badges span {
-  color: var(--color-brand-content);
-  border: 1px solid var(--color-background-border);
-  background: var(--color-sidebar-background);
-  border-radius: 999px;
-  padding: .3rem .7rem;
-  font-size: .8rem;
-  font-weight: 600;
-}
-.highlight { border-radius: 6px; background: var(--color-background-secondary); }
 .highlight pre { background: transparent; line-height: 1.6; }
 article { line-height: 1.65; }
 article a, article a:visited {
@@ -93,23 +68,20 @@ table.docutils { width: 100%; }
 #api-search-results { max-height: 18rem; overflow-y: auto; padding-left: 1.25rem; }
 #api-search-results a { overflow-wrap: anywhere; }
 article .sig[id], article section[id] { scroll-margin-top: 4rem; }
-@media (max-width: 640px) {
-  .serialxml-badges { gap: .35rem; }
-}
 
 /* Section switching and location context remain available without JavaScript. */
 .section-nav {
   display: flex;
   flex-wrap: wrap;
   gap: .35rem;
-  padding: .2rem 0 1rem;
+  padding: .2rem 0 .45rem;
   margin: 0 0 1.25rem;
   border-bottom: 1px solid var(--color-background-border);
   clear: both;
 }
 .section-nav a {
   font-size: .82rem;
-  font-weight: 500;
+  font-weight: 600;
   padding: .45rem .65rem;
   border-radius: 0;
   color: var(--color-foreground-secondary);
@@ -129,93 +101,99 @@ article .sig[id], article section[id] { scroll-margin-top: 4rem; }
 .breadcrumbs ol { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
 .breadcrumbs li { margin: 0; overflow-wrap: anywhere; }
 .breadcrumbs li + li::before { content: "/"; margin-right: .4rem; opacity: .6; }
-.hero-kicker {
-  margin-top: 1.5rem;
-  font-size: .8rem;
-  text-transform: uppercase;
-  letter-spacing: .12em;
-  font-weight: 700;
-  color: var(--color-brand-content);
-}
-.hero-kicker + section > h2 { font-size: 2.25rem; line-height: 1.15; margin-top: .75rem; }
-.hero-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin: 1.5rem 0; }
-.hero-actions a { padding: .65rem 1rem; border-radius: 5px; font-weight: 600; text-decoration: none; }
-.hero-actions .primary-action { color: #fff; background: #245fd1; }
-.hero-actions .primary-action:hover { background: #1d51b8; }
-.hero-actions .secondary-action { color: var(--color-brand-content); border: 1px solid var(--color-background-border); }
-.doc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1.5rem 0 2rem; }
-a.doc-card {
-  display: flex;
-  flex-direction: column;
-  gap: .6rem;
-  padding: 1.25rem;
-  border: 1px solid var(--color-background-border);
-  border-radius: 6px;
-  background: var(--color-background-secondary);
-  color: var(--color-foreground-primary);
-  text-decoration: none;
-  font-size: .9rem;
-  line-height: 1.55;
-}
-a.doc-card:hover { border-color: var(--color-brand-primary); }
-.doc-card strong { font-size: 1.25rem; letter-spacing: -.02em; }
-.card-kind { font-size: .7rem; text-transform: uppercase; letter-spacing: .09em; color: var(--color-foreground-secondary); font-weight: 700; }
-.card-link { color: var(--color-brand-content); font-weight: 600; margin-top: auto; padding-top: .5rem; }
 article a:focus-visible { outline: 3px solid var(--color-brand-primary); outline-offset: 3px; border-radius: 3px; }
-.sidebar-tree .reference { overflow-wrap: anywhere; }
-@media (max-width: 640px) {
-  .doc-grid { grid-template-columns: 1fr; }
-  .section-nav { gap: .2rem; }
-  .section-nav a { padding: .5rem; }
-  .hero-kicker + section > h2 { font-size: 1.8rem; }
-}
 
 /* Navigation uses color and the active rule rather than decorative underlines. */
 article .section-nav a:hover, article .breadcrumbs a:hover {
   text-decoration: none;
   color: var(--color-brand-content);
 }
-article .hero-actions a:hover, article a.doc-card:hover { text-decoration: none; }
-article .hero-actions .primary-action,
-article .hero-actions .primary-action:visited,
-article .hero-actions .primary-action:hover { color: #fff; }
-article a.doc-card, article a.doc-card:visited { color: var(--color-foreground-primary); }
-@media (max-width: 640px) {
-  article h1 { font-size: 1.75rem; }
-}
 
-/* A visible starting point and an ordered learning path for tutorials. */
-.tutorial-start {
-  padding: 1.25rem 1.5rem;
-  margin: 1.5rem 0 2rem;
-  border-left: 3px solid var(--color-brand-primary);
-  background: var(--color-background-secondary);
-  border-radius: 0 6px 6px 0;
-}
-.tutorial-start p { margin: 0 0 .75rem; }
-.tutorial-start-link { font-weight: 600; }
-.tutorial-path { list-style: none; padding: 0; margin: 1.5rem 0 2rem; }
-.tutorial-path li { margin: 0; border-top: 1px solid var(--color-background-border); }
-.tutorial-path li:last-child { border-bottom: 1px solid var(--color-background-border); }
-article .tutorial-path a {
+/* Keep the same field aligned across the input, edit and output. */
+
+.sidebar-brand {
   display: flex;
-  align-items: flex-start;
-  gap: 1rem;
-  padding: 1.25rem .75rem;
+  flex-direction: row;
+  align-items: center;
+  gap: .55rem;
+  padding: 1.5rem 1rem;
   color: var(--color-foreground-primary);
+  font: 750 1.45rem/1 var(--font-stack);
+  letter-spacing: -.045em;
 }
-article .tutorial-path a:visited { color: var(--color-foreground-primary); }
-article .tutorial-path a:hover {
-  text-decoration: none;
+.sidebar-brand small {
+  font: 500 .78rem var(--font-stack--monospace);
+  color: var(--color-foreground-secondary);
+  letter-spacing: normal;
+}
+.sidebar-tree .reference { line-height: 1.45; }
+.sidebar-tree a.current {
+  box-shadow: inset 3px 0 var(--color-brand-primary);
+  background: color-mix(in srgb, var(--color-brand-primary) 9%, transparent);
+}
+article h1 { font-size: clamp(1.9rem, 4vw, 2.5rem); line-height: 1.15; }
+article h2 { margin-top: 2rem; font-size: 1.55rem; }
+article h3 { margin-top: 1.6rem; }
+article :is(h1,h2,h3) { letter-spacing: -.035em; font-weight: 700; }
+article .highlight {
+  border-radius: 9px;
+  border: 1px solid var(--color-background-border);
   background: var(--color-background-secondary);
 }
-.lesson-number { color: var(--color-brand-content); font: 600 .85rem var(--font-stack--monospace); padding-top: .25rem; }
-.lesson-content { display: flex; flex-direction: column; gap: .35rem; flex: 1; min-width: 0; }
-.lesson-content strong { font-size: 1.1rem; }
-.lesson-content > span { font-size: .9rem; }
-.lesson-content .lesson-skills { font-size: .75rem; color: var(--color-foreground-secondary); }
-.lesson-arrow { color: var(--color-brand-content); padding-top: .1rem; }
+article .highlight pre { padding: 1rem 1.15rem; font-size: .87rem; }
+article code.literal { color: var(--color-brand-content); }
+article table.docutils th { background: var(--color-background-secondary); }
+article .sig { border-left: 3px solid var(--color-brand-primary); }
+
+/* The banner supplies the visible page title. Keep the heading for navigation. */
+#serialxml:has(.serialxml-banner) > h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.serialxml-banner {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  background: white;
+}
+#serialxml:has(.serialxml-banner) > p:first-of-type {
+  font-size: 1.12rem;
+  line-height: 1.65;
+}
+.start-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .8rem;
+  margin: 1.4rem 0 2.2rem;
+}
+article .start-links a {
+  padding: .65rem 1.1rem;
+  border-radius: 7px;
+  font-weight: 600;
+  font-size: .95rem;
+  border: 1px solid var(--color-background-border);
+  background: var(--color-background-secondary);
+  color: var(--color-brand-content);
+  text-decoration: none;
+}
+article .start-links a:first-child {
+  background: linear-gradient(110deg, #204fdb, #1467df);
+  color: white;
+  border-color: transparent;
+  box-shadow: 0 3px 8px #155be62b;
+}
+.start-links span { margin-left: .6rem; }
+article .start-links a:hover { border-color: var(--color-brand-primary); text-decoration: underline; }
+.sidebar-tree a.reference:not(.current):not(:hover) { color: var(--color-foreground-secondary); }
+.sidebar-tree a.reference.current { color: var(--color-brand-content); }
 @media (max-width: 640px) {
-  .tutorial-start { padding: 1rem; }
-  article .tutorial-path a { padding: 1rem .25rem; gap: .75rem; }
+  .section-nav { gap: 0; justify-content: center; }
+  .section-nav a { text-align: center; padding: .5rem .25rem; flex: 1 0 21%; }
+  .start-links { gap: .5rem; }
+  article .start-links a { text-align: center; flex: auto; font-size: .875rem; padding: .65rem; }
+  article .highlight pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .85rem; }
 }

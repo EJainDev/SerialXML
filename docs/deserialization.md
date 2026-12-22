@@ -1,5 +1,7 @@
 # Read XML into objects
 
+`serial_xml::from_xml<T>(xml)` returns a new `T`. Use `serial_xml::from_xml(object, xml)` to update an existing object. Check [failure behavior](xml-input.md#failure-and-update-behavior) before updating live state.
+
 Construct a new object from XML, update an existing object, or load private state
 through a setter. The programs below show each task in full, with their imports,
 types, and application bodies.

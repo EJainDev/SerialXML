@@ -1,6 +1,9 @@
 add_executable(hello_world hello_world.cpp)
 target_link_libraries(hello_world PRIVATE serial_xml)
 
+add_executable(edit_settings edit_settings.cpp)
+target_link_libraries(edit_settings PRIVATE serial_xml)
+
 add_executable(attributes attributes.cpp)
 target_link_libraries(attributes PRIVATE serial_xml)
 
