@@ -2,10 +2,7 @@
 
 # Example programs
 
-Build and run the example applications included with SerialXML. Each example
-imports the library module and writes XML from ordinary C++ records or annotated
-schemas. Use this guide to run the repository programs without creating a separate
-consumer application.
+Start with the [quick start](quickstart.md) to run `edit_settings` alone. The other programs isolate individual mapping choices.
 
 ## Run the accompanying examples
 
@@ -76,6 +73,7 @@ output. The repository programs may exercise additional variations of each task.
 
 | Task guide |
 | --- |
+| <span id="example-edit-settings"></span>[Read, edit and write settings](quickstart.md) |
 | <span id="example-hello-world"></span><span id="serialize-a-simple-record"></span>[Serialize a simple record](how-to/simple-record.md) |
 | <span id="example-attributes"></span><span id="put-a-value-in-an-xml-attribute"></span>[Put a value in an XML attribute](how-to/attributes.md) |
 | <span id="example-named-tags"></span><span id="match-an-existing-xml-naming-scheme"></span>[Match an existing XML naming scheme](how-to/naming.md) |

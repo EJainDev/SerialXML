@@ -1,9 +1,8 @@
-/* Extend Furo with the README banner's blue, cyan, and navy palette and task navigation. */
 body {
   --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-stack--monospace: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
-article h1 { font-size: 2rem; line-height: 1.25; letter-spacing: -0.025em; }
+article h1 { letter-spacing: -0.025em; }
 article h2 { letter-spacing: -0.02em; }
 /* Shift subheadings down one step in Furo's type scale. */
 article h2 { font-size: 1.4rem; }
@@ -11,25 +10,6 @@ article h3 { font-size: 1.15rem; }
 article h4 { font-size: 1.125em; }
 article h5 { font-size: 1em; }
 article h6 { font-size: .875em; }
-.serialxml-banner {
-  display: block;
-  width: 100%;
-  height: auto;
-  background: #fff;
-  border-radius: 6px;
-  border: 1px solid var(--color-background-border);
-  margin-bottom: 1.2rem;
-}
-.serialxml-badges { display: flex; flex-wrap: wrap; gap: .55rem; margin: 1.25rem 0; }
-.serialxml-badges span {
-  color: var(--color-brand-content);
-  border: 1px solid var(--color-background-border);
-  background: var(--color-sidebar-background);
-  border-radius: 999px;
-  padding: .3rem .7rem;
-  font-size: .8rem;
-  font-weight: 600;
-}
 .highlight { border-radius: 6px; background: var(--color-background-secondary); }
 .highlight pre { background: transparent; line-height: 1.6; }
 article { line-height: 1.65; }
@@ -129,45 +109,11 @@ article .sig[id], article section[id] { scroll-margin-top: 4rem; }
 .breadcrumbs ol { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
 .breadcrumbs li { margin: 0; overflow-wrap: anywhere; }
 .breadcrumbs li + li::before { content: "/"; margin-right: .4rem; opacity: .6; }
-.hero-kicker {
-  margin-top: 1.5rem;
-  font-size: .8rem;
-  text-transform: uppercase;
-  letter-spacing: .12em;
-  font-weight: 700;
-  color: var(--color-brand-content);
-}
-.hero-kicker + section > h2 { font-size: 2.25rem; line-height: 1.15; margin-top: .75rem; }
-.hero-actions { display: flex; flex-wrap: wrap; gap: .65rem; margin: 1.5rem 0; }
-.hero-actions a { padding: .65rem 1rem; border-radius: 5px; font-weight: 600; text-decoration: none; }
-.hero-actions .primary-action { color: #fff; background: #245fd1; }
-.hero-actions .primary-action:hover { background: #1d51b8; }
-.hero-actions .secondary-action { color: var(--color-brand-content); border: 1px solid var(--color-background-border); }
-.doc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1.5rem 0 2rem; }
-a.doc-card {
-  display: flex;
-  flex-direction: column;
-  gap: .6rem;
-  padding: 1.25rem;
-  border: 1px solid var(--color-background-border);
-  border-radius: 6px;
-  background: var(--color-background-secondary);
-  color: var(--color-foreground-primary);
-  text-decoration: none;
-  font-size: .9rem;
-  line-height: 1.55;
-}
-a.doc-card:hover { border-color: var(--color-brand-primary); }
-.doc-card strong { font-size: 1.25rem; letter-spacing: -.02em; }
-.card-kind { font-size: .7rem; text-transform: uppercase; letter-spacing: .09em; color: var(--color-foreground-secondary); font-weight: 700; }
-.card-link { color: var(--color-brand-content); font-weight: 600; margin-top: auto; padding-top: .5rem; }
 article a:focus-visible { outline: 3px solid var(--color-brand-primary); outline-offset: 3px; border-radius: 3px; }
 .sidebar-tree .reference { overflow-wrap: anywhere; }
 @media (max-width: 640px) {
-  .doc-grid { grid-template-columns: 1fr; }
   .section-nav { gap: .2rem; }
   .section-nav a { padding: .5rem; }
-  .hero-kicker + section > h2 { font-size: 1.8rem; }
 }
 
 /* Navigation uses color and the active rule rather than decorative underlines. */
@@ -175,47 +121,39 @@ article .section-nav a:hover, article .breadcrumbs a:hover {
   text-decoration: none;
   color: var(--color-brand-content);
 }
-article .hero-actions a:hover, article a.doc-card:hover { text-decoration: none; }
-article .hero-actions .primary-action,
-article .hero-actions .primary-action:visited,
-article .hero-actions .primary-action:hover { color: #fff; }
-article a.doc-card, article a.doc-card:visited { color: var(--color-foreground-primary); }
-@media (max-width: 640px) {
-  article h1 { font-size: 1.75rem; }
-}
 
-/* A visible starting point and an ordered learning path for tutorials. */
-.tutorial-start {
-  padding: 1.25rem 1.5rem;
-  margin: 1.5rem 0 2rem;
-  border-left: 3px solid var(--color-brand-primary);
-  background: var(--color-background-secondary);
-  border-radius: 0 6px 6px 0;
+/* Keep the same field aligned across the input, edit and output. */
+article h1, .sidebar-brand-text {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 600;
 }
-.tutorial-start p { margin: 0 0 .75rem; }
-.tutorial-start-link { font-weight: 600; }
-.tutorial-path { list-style: none; padding: 0; margin: 1.5rem 0 2rem; }
-.tutorial-path li { margin: 0; border-top: 1px solid var(--color-background-border); }
-.tutorial-path li:last-child { border-bottom: 1px solid var(--color-background-border); }
-article .tutorial-path a {
-  display: flex;
-  align-items: flex-start;
-  gap: 1rem;
-  padding: 1.25rem .75rem;
-  color: var(--color-foreground-primary);
+article h1 { font-size: clamp(2rem, 4vw, 2.9rem); line-height: 1.1; }
+.sidebar-brand-text { color: var(--color-brand-content); }
+.sidebar-tree .reference { line-height: 1.45; }
+article .highlight { border-left: 3px solid var(--color-brand-primary); border-radius: 0; }
+.mapping {
+  background: #102d2a;
+  color: #fffdf5;
+  padding: .45rem clamp(1rem, 3vw, 2rem);
+  margin: 1.4rem 0;
 }
-article .tutorial-path a:visited { color: var(--color-foreground-primary); }
-article .tutorial-path a:hover {
-  text-decoration: none;
-  background: var(--color-background-secondary);
+.mapping div {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: .5rem;
+  align-items: baseline;
+  padding: 1rem 0;
 }
-.lesson-number { color: var(--color-brand-content); font: 600 .85rem var(--font-stack--monospace); padding-top: .25rem; }
-.lesson-content { display: flex; flex-direction: column; gap: .35rem; flex: 1; min-width: 0; }
-.lesson-content strong { font-size: 1.1rem; }
-.lesson-content > span { font-size: .9rem; }
-.lesson-content .lesson-skills { font-size: .75rem; color: var(--color-foreground-secondary); }
-.lesson-arrow { color: var(--color-brand-content); padding-top: .1rem; }
-@media (max-width: 640px) {
-  .tutorial-start { padding: 1rem; }
-  article .tutorial-path a { padding: 1rem .25rem; gap: .75rem; }
+.mapping div + div { border-top: 1px solid #385650; }
+.mapping b { font: 600 .8rem var(--font-stack--monospace); color: #8de5cc; }
+article .mapping code {
+  font: .9rem/1.7 var(--font-stack--monospace);
+  background: transparent;
+  color: inherit;
+  overflow-wrap: anywhere;
+  padding: 0;
+}
+.mapping mark { background: #ffd18b; color: #162523; padding: .05rem .15rem; }
+@media (max-width: 800px) {
+  .mapping div { grid-template-columns: minmax(0, 1fr); }
 }

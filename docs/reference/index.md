@@ -8,7 +8,7 @@ For instructions that change your code, use the [how-to guides](../how-to/index.
 | Function signatures, parameters, return values, and exceptions | [API reference](../api.rst) |
 | XML annotations and their precedence | [Annotation reference](../annotations.md) |
 | XML syntax, missing values, conversions, and update guarantees | [XML input reference](../xml-input.md) |
-| Recorded performance and measurement environment | [Benchmark results](../benchmarks.md) |
+| Workload and measurement scope | [Benchmark workload](../benchmarks.md) |
 | An exported C++ symbol alphabetically | {ref}`genindex` |
 | A term anywhere in the documentation | {ref}`search` |
 
@@ -25,8 +25,5 @@ For instructions that change your code, use the [how-to guides](../how-to/index.
 :hidden:
 :maxdepth: 1
 
-../api
-../annotations
-../xml-input
 ../benchmarks
 ```

@@ -1,13 +1,12 @@
 # Shape an XML document
 
-In this tutorial, you will extend the application from
-[your first XML round trip](../quickstart.md). You will create a `person` element
+In this tutorial, you will use the [CMake application](../installation.md). You will create a `person` element
 with an age attribute, a renamed food element, and a list of hobbies, then read
 it back. Keep the same `CMakeLists.txt` and replace `main.cpp` as instructed below.
 
 ## 1. Name the root and one child
 
-Keep the imports and replace your `Person` declaration with:
+Keep the imports and replace the `Record` declaration with:
 
 ```cpp
 struct [[= serial_xml::name{"person"}]] Person {

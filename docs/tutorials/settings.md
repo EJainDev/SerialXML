@@ -5,7 +5,7 @@ during an update, and reports invalid numeric input. You will finish by saving
 the current settings back to XML.
 
 Complete [Build a book catalogue](catalog.md) first, or use an application prepared
-in the first tutorial. Keep its `CMakeLists.txt` and replace `main.cpp` as shown.
+with the [CMake guide](../installation.md). Keep its `CMakeLists.txt` and replace `main.cpp` as shown.
 
 ## 1. Load a complete document
 

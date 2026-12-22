@@ -5,6 +5,7 @@ Import the C++26 module with ``import serial_xml;``. All exported symbols live i
 the ``serial_xml`` namespace. This reference describes the public declarations in
 ``include/serial_xml/``; reflection helpers and parser internals are not public API.
 
+For a runnable read/edit/write example, see :doc:`quickstart`.
 For procedures, use :doc:`serialization` and :doc:`deserialization`. For the
 complete annotation table and precedence, use :doc:`annotations`.
 
