@@ -67,7 +67,7 @@ for supported hosting options. The public URL is optional for local builds.
   aligned.
 - The quick start includes `examples/edit_settings.cpp` directly. Check its output against the README before publishing.
 - `_templates/page.html` adds section navigation and breadcrumbs to Furo.
-  `_static/custom.css` styles the mapping example, navigation, and light/dark themes.
+  `_static/custom.css` styles the original `assets/SerialXML.png` banner, navigation, and light/dark themes.
   Keep navigation usable without JavaScript and test narrow screens and keyboard focus.
 - `requirements.txt` pins the documentation dependencies and their dependencies.
   Update and verify them together when upgrading Sphinx or the theme.

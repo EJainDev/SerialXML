@@ -1,5 +1,7 @@
 # SerialXML v1.0.3
 
+![SerialXML — Modern C++ XML Serialization](assets/SerialXML.png)
+
 SerialXML maps XML strings to typed C++26 objects and writes those objects back to XML strings. With `import serial_xml;`, reflection maps members by name and annotations customize the XML.
 
 ## Quick start

@@ -1,16 +1,30 @@
 # SerialXML
 
-<div class="mapping">
-<div><b>XML input</b><code>&lt;settings revision="<mark>3</mark>"&gt;<br>&nbsp; &lt;profile_name&gt;Test &amp;amp; QA&lt;/profile_name&gt;<br>&lt;/settings&gt;</code></div>
-<div><b>C++26</b><code>settings.revision = <mark>4</mark>;</code></div>
-<div><b>XML output</b><code>&lt;settings revision="<mark>4</mark>"&gt;<br>&nbsp; &lt;profile_name&gt;Test &amp;amp; QA&lt;/profile_name&gt;<br>&lt;/settings&gt;</code></div>
+```{image} ../assets/SerialXML.png
+:alt: SerialXML — Modern C++ XML Serialization
+:class: serialxml-banner
+```
+
+Read XML strings into typed C++26 objects with `from_xml`. Edit ordinary fields and call `to_xml` to write a new string.
+
+<div class="start-links">
+<a href="quickstart.html">Run the settings example <span aria-hidden="true">→</span></a>
+<a href="installation.html">Add to CMake</a>
 </div>
 
-Read XML strings into C++ objects with `from_xml`. Edit ordinary fields and call `to_xml` to write a new string. C++26 reflection supplies the default mapping.
-
-[Run the settings example →](quickstart.md) · [Add SerialXML to CMake](installation.md)
-
 ## Map your data
+
+The [settings example](quickstart.md) changes one attribute. The reader decodes `&amp;` to `&` in memory and the writer escapes it again in XML.
+
+```cpp
+auto settings = serial_xml::from_xml<Settings>(input);
+settings.revision = 4;
+const auto output = serial_xml::to_xml(settings, false);
+```
+
+```xml
+<settings revision="4"><profile_name>Test &amp; QA</profile_name></settings>
+```
 
 - **[Read XML](deserialization.md)** into a new object or update an existing one.
 - **[Write XML](serialization.md)** with a declaration, as a fragment or with a different root name.

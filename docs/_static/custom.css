@@ -2,15 +2,10 @@ body {
   --font-stack: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-stack--monospace: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 }
-article h1 { letter-spacing: -0.025em; }
-article h2 { letter-spacing: -0.02em; }
-/* Shift subheadings down one step in Furo's type scale. */
-article h2 { font-size: 1.4rem; }
 article h3 { font-size: 1.15rem; }
 article h4 { font-size: 1.125em; }
 article h5 { font-size: 1em; }
 article h6 { font-size: .875em; }
-.highlight { border-radius: 6px; background: var(--color-background-secondary); }
 .highlight pre { background: transparent; line-height: 1.6; }
 article { line-height: 1.65; }
 article a, article a:visited {
@@ -73,23 +68,20 @@ table.docutils { width: 100%; }
 #api-search-results { max-height: 18rem; overflow-y: auto; padding-left: 1.25rem; }
 #api-search-results a { overflow-wrap: anywhere; }
 article .sig[id], article section[id] { scroll-margin-top: 4rem; }
-@media (max-width: 640px) {
-  .serialxml-badges { gap: .35rem; }
-}
 
 /* Section switching and location context remain available without JavaScript. */
 .section-nav {
   display: flex;
   flex-wrap: wrap;
   gap: .35rem;
-  padding: .2rem 0 1rem;
+  padding: .2rem 0 .45rem;
   margin: 0 0 1.25rem;
   border-bottom: 1px solid var(--color-background-border);
   clear: both;
 }
 .section-nav a {
   font-size: .82rem;
-  font-weight: 500;
+  font-weight: 600;
   padding: .45rem .65rem;
   border-radius: 0;
   color: var(--color-foreground-secondary);
@@ -110,11 +102,6 @@ article .sig[id], article section[id] { scroll-margin-top: 4rem; }
 .breadcrumbs li { margin: 0; overflow-wrap: anywhere; }
 .breadcrumbs li + li::before { content: "/"; margin-right: .4rem; opacity: .6; }
 article a:focus-visible { outline: 3px solid var(--color-brand-primary); outline-offset: 3px; border-radius: 3px; }
-.sidebar-tree .reference { overflow-wrap: anywhere; }
-@media (max-width: 640px) {
-  .section-nav { gap: .2rem; }
-  .section-nav a { padding: .5rem; }
-}
 
 /* Navigation uses color and the active rule rather than decorative underlines. */
 article .section-nav a:hover, article .breadcrumbs a:hover {
@@ -123,37 +110,90 @@ article .section-nav a:hover, article .breadcrumbs a:hover {
 }
 
 /* Keep the same field aligned across the input, edit and output. */
-article h1, .sidebar-brand-text {
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 600;
+
+.sidebar-brand {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: .55rem;
+  padding: 1.5rem 1rem;
+  color: var(--color-foreground-primary);
+  font: 750 1.45rem/1 var(--font-stack);
+  letter-spacing: -.045em;
 }
-article h1 { font-size: clamp(2rem, 4vw, 2.9rem); line-height: 1.1; }
-.sidebar-brand-text { color: var(--color-brand-content); }
+.sidebar-brand small {
+  font: 500 .78rem var(--font-stack--monospace);
+  color: var(--color-foreground-secondary);
+  letter-spacing: normal;
+}
 .sidebar-tree .reference { line-height: 1.45; }
-article .highlight { border-left: 3px solid var(--color-brand-primary); border-radius: 0; }
-.mapping {
-  background: #102d2a;
-  color: #fffdf5;
-  padding: .45rem clamp(1rem, 3vw, 2rem);
-  margin: 1.4rem 0;
+.sidebar-tree a.current {
+  box-shadow: inset 3px 0 var(--color-brand-primary);
+  background: color-mix(in srgb, var(--color-brand-primary) 9%, transparent);
 }
-.mapping div {
-  display: grid;
-  grid-template-columns: 7rem minmax(0, 1fr);
-  gap: .5rem;
-  align-items: baseline;
-  padding: 1rem 0;
+article h1 { font-size: clamp(1.9rem, 4vw, 2.5rem); line-height: 1.15; }
+article h2 { margin-top: 2rem; font-size: 1.55rem; }
+article h3 { margin-top: 1.6rem; }
+article :is(h1,h2,h3) { letter-spacing: -.035em; font-weight: 700; }
+article .highlight {
+  border-radius: 9px;
+  border: 1px solid var(--color-background-border);
+  background: var(--color-background-secondary);
 }
-.mapping div + div { border-top: 1px solid #385650; }
-.mapping b { font: 600 .8rem var(--font-stack--monospace); color: #8de5cc; }
-article .mapping code {
-  font: .9rem/1.7 var(--font-stack--monospace);
-  background: transparent;
-  color: inherit;
-  overflow-wrap: anywhere;
-  padding: 0;
+article .highlight pre { padding: 1rem 1.15rem; font-size: .87rem; }
+article code.literal { color: var(--color-brand-content); }
+article table.docutils th { background: var(--color-background-secondary); }
+article .sig { border-left: 3px solid var(--color-brand-primary); }
+
+/* The banner supplies the visible page title. Keep the heading for navigation. */
+#serialxml:has(.serialxml-banner) > h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
-.mapping mark { background: #ffd18b; color: #162523; padding: .05rem .15rem; }
-@media (max-width: 800px) {
-  .mapping div { grid-template-columns: minmax(0, 1fr); }
+.serialxml-banner {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  background: white;
+}
+#serialxml:has(.serialxml-banner) > p:first-of-type {
+  font-size: 1.12rem;
+  line-height: 1.65;
+}
+.start-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .8rem;
+  margin: 1.4rem 0 2.2rem;
+}
+article .start-links a {
+  padding: .65rem 1.1rem;
+  border-radius: 7px;
+  font-weight: 600;
+  font-size: .95rem;
+  border: 1px solid var(--color-background-border);
+  background: var(--color-background-secondary);
+  color: var(--color-brand-content);
+  text-decoration: none;
+}
+article .start-links a:first-child {
+  background: linear-gradient(110deg, #204fdb, #1467df);
+  color: white;
+  border-color: transparent;
+  box-shadow: 0 3px 8px #155be62b;
+}
+.start-links span { margin-left: .6rem; }
+article .start-links a:hover { border-color: var(--color-brand-primary); text-decoration: underline; }
+.sidebar-tree a.reference:not(.current):not(:hover) { color: var(--color-foreground-secondary); }
+.sidebar-tree a.reference.current { color: var(--color-brand-content); }
+@media (max-width: 640px) {
+  .section-nav { gap: 0; justify-content: center; }
+  .section-nav a { text-align: center; padding: .5rem .25rem; flex: 1 0 21%; }
+  .start-links { gap: .5rem; }
+  article .start-links a { text-align: center; flex: auto; font-size: .875rem; padding: .65rem; }
+  article .highlight pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: .85rem; }
 }
