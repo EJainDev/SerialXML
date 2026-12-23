@@ -21,6 +21,16 @@ consteval auto get_attribute_prefix() {
   return std::make_tuple(std::define_static_string(prefix), prefix.size());
 }
 
+template <auto formatter, class T>
+std::string_view formatted_text(std::string& buffer, const T& value) {
+  if constexpr (formatter.is_empty() && std::same_as<T, std::string>) {
+    return value;
+  } else {
+    buffer = format_value<formatter>(value);
+    return buffer;
+  }
+}
+
 template <char const* name, auto formatter>
 void add_attribute(std::string& result, std::string& buffer, const auto& value) {
   using T = std::decay_t<decltype(value)>;
@@ -31,7 +41,8 @@ void add_attribute(std::string& result, std::string& buffer, const auto& value) 
   static constexpr auto prefix_size = std::get<1>(prefix_result);
   if constexpr (formatter.is_empty() && std::is_arithmetic_v<T> && sizeof(T) <= 64) {
     if constexpr (std::is_floating_point_v<T>) {
-      static constexpr auto format_resize = 311 + prefix_size + 1;
+      constexpr auto float_size = std::numeric_limits<T>::max_digits10 + 10;
+      static constexpr auto format_resize = float_size + prefix_size + 1;
 
       const auto original_size = result.size();
 
@@ -43,7 +54,7 @@ void add_attribute(std::string& result, std::string& buffer, const auto& value) 
 
                                     buf += prefix_size;
 
-                                    auto [ptr, _] = std::to_chars(buf, buf + 311, value);
+                                    auto [ptr, _] = std::to_chars(buf, buf + float_size, value);
 
                                     *ptr = '"';
 
@@ -69,34 +80,10 @@ void add_attribute(std::string& result, std::string& buffer, const auto& value) 
       });
     }
   } else {
-    if constexpr (formatter.is_empty() && std::is_same_v<T, std::string>) {
-      buffer = std::ref(value);
-    } else {
-      buffer = format_value<formatter>(value);
-    }
-
-    auto padded_size = get_escape_bitmask(buffer, true);
-
-    auto num_escapes = count_escapes(padded_size);
-
-    const auto original_size = result.size();
-
-    result.resize_and_overwrite(original_size + prefix_size + buffer.size() + 1 + (num_escapes * 5),
-                                [&](char* buf, std::size_t) {
-                                  buf += original_size;
-
-                                  const char* original_buf = buf;
-
-                                  std::memcpy(buf, prefix, prefix_size);
-
-                                  buf += prefix_size;
-
-                                  buf += copy_with_escapes(buf, buffer, padded_size);
-
-                                  *buf = '"';
-
-                                  return original_size + (buf + 1) - original_buf;
-                                });
+    const auto text = formatted_text<formatter>(buffer, value);
+    result.append(prefix, prefix_size);
+    detail::append_escaped(result, text, true);
+    result.push_back('"');
   }
 }
 
@@ -133,7 +120,8 @@ void add_child(std::string& result, std::string& buffer, const auto& value) {
 
   if constexpr (formatter.is_empty() && std::is_arithmetic_v<T> && sizeof(T) <= 64) {
     if constexpr (std::is_floating_point_v<T>) {
-      static constexpr auto format_resize = 311 + combined_size;
+      constexpr auto float_size = std::numeric_limits<T>::max_digits10 + 10;
+      static constexpr auto format_resize = float_size + combined_size;
       result.resize_and_overwrite(original_size + format_resize,
                                   [&](char* buf, std::size_t max_size) {
                                     buf += original_size;
@@ -142,7 +130,7 @@ void add_child(std::string& result, std::string& buffer, const auto& value) {
 
                                     buf += opening_tag_size;
 
-                                    auto [ptr, _] = std::to_chars(buf, buf + 311, value);
+                                    auto [ptr, _] = std::to_chars(buf, buf + float_size, value);
 
                                     std::memcpy(ptr, closing_tag, closing_tag_size);
 
@@ -182,32 +170,10 @@ void add_child(std::string& result, std::string& buffer, const auto& value) {
     }
     result += "]]>";
   } else {
-    if constexpr (formatter.is_empty() && std::is_same_v<T, std::string>) {
-      buffer = std::ref(value);
-    } else {
-      buffer = format_value<formatter>(value);
-    }
-
-    auto padded_size = get_escape_bitmask(buffer);
-
-    auto num_escapes = count_escapes(padded_size);
-
-    result.resize_and_overwrite(original_size + combined_size + buffer.size() + (num_escapes * 5),
-                                [&](char* buf, std::size_t) {
-                                  const auto original_buf = buf;
-
-                                  buf += original_size;
-
-                                  std::memcpy(buf, opening_tag, opening_tag_size);
-
-                                  buf += opening_tag_size;
-
-                                  buf += copy_with_escapes(buf, buffer, padded_size);
-
-                                  std::memcpy(buf, closing_tag, closing_tag_size);
-
-                                  return (buf + closing_tag_size) - original_buf;
-                                });
+    const auto text = formatted_text<formatter>(buffer, value);
+    result.append(opening_tag, opening_tag_size);
+    detail::append_escaped(result, text);
+    result.append(closing_tag, closing_tag_size);
   }
 }
 }  // namespace serial_xml

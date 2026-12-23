@@ -38,29 +38,23 @@ for local previews and Read the Docs setup.
 
 ## Benchmarks
 
-No boilerplate, and fast too. In this order benchmark, SerialXML deserialization
-was **3.8× faster than cereal, 16.8× faster than Boost, and 9% faster than pugixml**.
+SerialXML had the lowest median time in both directions on the order workload.
+The next fastest library, pugixml, took **3.93× as long to serialize** and
+**1.78× as long to deserialize**. Each iteration produces a new string or object.
 
-| Library | Serialization (ns/order) | Deserialization (ns/order) |
-| --- | ---: | ---: |
-| **SerialXML** | **830.308** | **849.361** |
-| Boost.Serialization | 6959.951 | 14250.021 |
-| cereal | 7699.705 | 3195.171 |
-| pugixml | 1523.398 | 936.498 |
+| Library | Serialize (ns/order) | Deserialize (ns/order) | XML bytes |
+| --- | ---: | ---: | ---: |
+| **SerialXML** | **364.8** | **491.0** | 708 |
+| pugixml | 1,434.7 | 871.6 | 671 |
+| cereal | 7,412.8 | 3,041.5 | 936 |
+| Boost.Serialization | 7,142.8 | 12,485.5 | 1,111 |
 
-Lower is better. Measured on an Intel Core 7 240H with GCC 16.2.0.
+Medians of five runs on an Intel Core 7 240H with 32 GB (2 × 16 GB) DDR5-5600
+and experimental GCC 17. Each run measured 100,000 orders per case after 1,000
+warm-ups on logical CPU 4. Lower times are better.
 
-Reproduce in the dev container (choose an available CPU on your machine):
-
-```sh
-cmake --preset release-test-gcc -DBUILD_BENCHMARKS=ON
-cmake --build --preset build-release-test
-ctest --test-dir build/release --output-on-failure
-taskset -c 4 ./build/release/benchmarks/xml_serialization_benchmarks 100000 1000
-```
-
-See [the benchmark source](benchmarks) for the workload and validation. Run five
-times sequentially to compare medians.
+See [results and run ranges](docs/benchmarks.md), [reproduction instructions](docs/benchmarking.md),
+and the [benchmark source](benchmarks/xml_serialization_benchmarks.cpp).
 
 ## Quick Start
 
@@ -246,6 +240,22 @@ auto to_xml(const T& value, bool first = true, const std::string& fixed_name = "
 | `first` | `true` | Include the XML declaration. Pass `false` for an XML fragment. |
 | `fixed_name` | `""` | Override the root name, including any `name` annotation. |
 
+### Reusing the output string
+
+`to_xml_into` replaces the contents of a caller-owned string and retains its capacity.
+It accepts the same schema, declaration flag, and root name as `to_xml`.
+
+```cpp
+std::string xml;
+for (const auto& person : people) {
+  serial_xml::to_xml_into(xml, person, false);
+  std::println("{}", xml);
+}
+```
+
+Keep the output separate from the input object and root name. If serialization
+throws, the output may contain a partial document.
+
 ### Mocking classes
 
 Use `to_xml<Mock>(value)` to serialize a class you cannot annotate directly:
@@ -301,9 +311,13 @@ schema. Both accept an optional root-name override as their second argument.
 
 For an existing object, including one without a default constructor, use
 `serial_xml::from_xml<Schema>(object, xml, fixed_name)`; omit `Schema` for the object's
-own annotations. The in-place form snapshots the input so XML stored in an updated
-field remains safe, and parses it before updating the object. A later conversion
-error or throwing setter can leave earlier members updated.
+own annotations. The in-place form parses the XML before updating the object.
+For unannotated records with fields in declaration order, it can validate the
+document and then refill existing strings and numeric vectors without building
+a tree. Reuse the same object across calls to retain those buffers. If an updated
+field owns the input, the reader takes a snapshot first. Other layouts, including
+mock schemas, use the general reader. A later conversion error or throwing setter
+can leave earlier members updated.
 
 ```cpp
 struct Person {

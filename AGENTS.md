@@ -25,6 +25,11 @@ Format changed C++ files with `clang-format -i <file>`; `.clang-format` uses Goo
 
 Use Google Test's `TEST(Suite, Behavior)` pattern and add cases to `tests/test_serial_xml.cpp`. Cover new behavior and regressions with assertions on the exact XML output where practical. Run the full `ctest` command above before submitting; all tests must pass. No numeric coverage threshold is specified.
 
+## Token Efficiency
+
+Batch related reads for each decision and keep file references. Revisit unchanged
+evidence only for a new question. Extract just the needed fields from structured reports.
+
 ## Commit & Pull Request Guidelines
 
 Recent commits use Conventional Commits, such as `feat(format): support custom formatter functions`, `fix: ...`, and `test: ...`. Keep each pull request focused on one feature or fix, link related issues, describe behavior changes, and update examples or documentation when the API changes. Include the build and test commands you ran; add a minimal reproducer for bug fixes. See `CONTRIBUTING.md` and `CODE_OF_CONDUCT.md` for the full contribution process.
