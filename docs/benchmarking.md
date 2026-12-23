@@ -6,8 +6,12 @@ Use a release build so compiler optimization is enabled.
 
 ## Prepare the build
 
-Use the dev container’s GCC and CMake toolchain. Install Boost Serialization and
-cereal in that environment; the benchmark configuration fetches pugixml 1.16.
+Use a GCC build with C++26 reflection, CMake 4.3.3 or newer, Ninja,
+Boost.Serialization and cereal. CMake fetches pugixml 1.16. Check
+`g++ --version` first. If your reflection compiler has a different name, append
+`-DCMAKE_CXX_COMPILER=/path/to/compiler` to the configure command in a fresh
+build directory. The [recorded run](benchmarks.md) used `/usr/local/bin/g++-16`,
+which reported experimental GCC 17.
 From the repository root, configure the release build with tests and benchmarks:
 
 ```bash

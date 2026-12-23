@@ -40,6 +40,16 @@ namespace detail {
   return {data, size};
 }
 
+// Share the lookup and diagnostic code across ordinary scalar fields.
+std::string_view required_text(const xml_node& node, std::string_view name,
+                               const xml_node* const* indexed) {
+  auto selected = indexed ? *indexed : child(node, name);
+  if (!selected)
+    throw deserialization_error("Missing required member: " + std::string(node.name) + "." +
+                                std::string(name));
+  return scalar_text(*selected);
+}
+
 template <std::meta::info M, typename Annotation>
 consteval bool annotated() {
   for (auto annotation : std::meta::annotations_of(M))
@@ -128,26 +138,6 @@ T read_range(const xml_node& node, std::string_view item_name, bool raw = false)
   });
 }
 
-template <typename T, typename Schema>
-std::string root_name() {
-  constexpr auto type = std::meta::dealias(^^T);
-  constexpr auto schema = std::meta::dealias(^^Schema);
-  template for (constexpr auto annotation :
-                std::define_static_array(std::meta::annotations_of(schema))) {
-    constexpr auto a_type = std::meta::type_of(annotation);
-    if constexpr (std::meta::has_template_arguments(a_type) &&
-                  std::meta::template_of(a_type) == ^^serial_xml::name) {
-      constexpr auto a = std::meta::extract<typename[:a_type:]>(annotation);
-      return a.value;
-    }
-  }
-  if constexpr (std::meta::has_identifier(type))
-    return std::string(std::meta::identifier_of(type));
-  else if constexpr (std::meta::has_template_arguments(type))
-    return std::string(std::meta::identifier_of(std::meta::template_of(type)));
-  else
-    return {};
-}
 }  // namespace detail
 
 namespace detail {
@@ -419,8 +409,19 @@ void read_object(const xml_node& node, T& result) {
           if constexpr (slot < fields.size())
             if (indexed) hit = &index.slots[slot];
         }
-        if (auto value = read_member<m, source, V>(node, cdata_index, raw_scalar_seen, hit))
+        if constexpr (m == source && std::meta::is_nonstatic_data_member(m) &&
+                      std::meta::annotations_of(m).empty() &&
+                      (std::is_arithmetic_v<V> || std::same_as<V, std::string>)) {
+          constexpr auto key = std::meta::identifier_of(m);
+          const auto text = required_text(node, key, hit);
+          if constexpr (std::same_as<V, std::string>)
+            result.[:source:].assign(text);
+          else
+            result.[:source:] = from_string<V>(text);
+        } else if (auto value =
+                       read_member<m, source, V>(node, cdata_index, raw_scalar_seen, hit)) {
           result.[:source:] = std::move(*value);
+        }
       }
     }
   }
@@ -430,22 +431,38 @@ void read_object(const xml_node& node, T& result) {
 namespace detail {
 template <typename Schema, typename T>
 void read_xml(T& result, std::string_view xml, const std::string& fixed_name) {
+  xml_arena arena;
   xml_reader reader(xml);
-  auto root = reader.read();
+  auto root = reader.read(arena);
   using S = std::conditional_t<std::is_void_v<Schema>, T, Schema>;
   auto expected = fixed_name.empty() ? root_name<T, S>() : fixed_name;
   if (!xml_name(expected)) throw std::invalid_argument("Invalid XML root name");
-  if (root.name != expected) throw deserialization_error("Expected root element: " + expected);
+  if (root.name != expected)
+    throw deserialization_error("Expected root element: " + std::string(expected));
   read_object<T, Schema>(root, result);
 }
 }  // namespace detail
 
-// The in-place form snapshots XML so assigning to a field that owns the input
-// cannot invalidate the parser's borrowed text. XML is fully parsed before
+// Snapshot aliased or general XML before modifying its owner. Parse before
 // assignments; conversion/setter failures can leave a target partially updated.
 export template <typename Schema = void, typename T>
   requires(std::is_class_v<T> && !std::convertible_to<T&, std::string_view>)
 void from_xml(T& result, std::string_view xml, const std::string& fixed_name = "") {
+  if constexpr (std::is_void_v<Schema> && !detail::direct_vector<T> &&
+                detail::direct_mapping<T>()) {
+    // A fixed name can itself be a field of the target.
+    constexpr auto root = detail::root_name<T, T>();
+    if (fixed_name.empty() && detail::xml_name(root)) {
+      try {
+        if (detail::xml_reader(xml).direct<true>(result, root)) {
+          detail::xml_reader(xml).direct(result, root);
+          return;
+        }
+      } catch (const deserialization_error&) {
+        // Replay with the general reader for its diagnostics and error order.
+      }
+    }
+  }
   const std::string stable_input(xml);
   detail::read_xml<Schema>(result, stable_input, fixed_name);
 }

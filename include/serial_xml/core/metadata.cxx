@@ -7,6 +7,30 @@ import :validation;
 import :reflection;
 
 namespace serial_xml {
+namespace detail {
+template <typename T, typename Schema>
+consteval std::string_view root_name() {
+  constexpr auto type = std::meta::dealias(^^T);
+  constexpr auto schema = std::meta::dealias(^^Schema);
+  template for (constexpr auto annotation :
+                std::define_static_array(std::meta::annotations_of(schema))) {
+    constexpr auto a_type = std::meta::type_of(annotation);
+    if constexpr (std::meta::has_template_arguments(a_type) &&
+                  std::meta::template_of(a_type) == ^^serial_xml::name) {
+      static constexpr auto a = std::meta::extract<typename[:a_type:]>(annotation);
+      return a.value;
+    }
+  }
+  if constexpr (std::meta::has_identifier(type))
+    return std::meta::identifier_of(type);
+  else if constexpr (std::meta::has_template_arguments(type)) {
+    constexpr auto t = std::meta::template_of(type);
+    if constexpr (std::meta::has_identifier(t)) return std::meta::identifier_of(t);
+    return {};
+  } else
+    return {};
+}
+}  // namespace detail
 
 consteval bool is_skipped_member(std::meta::info member) {
   for (auto annotation : std::meta::annotations_of(member)) {

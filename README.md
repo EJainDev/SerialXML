@@ -60,6 +60,10 @@ The writer builds XML from mapped fields. Comments, source formatting and unknow
 
 Follow the [quick start](docs/quickstart.md) or [add SerialXML to a CMake project](docs/installation.md). Pin FetchContent to `v1.0.3` and link `serial_xml::serial_xml`.
 
+## Benchmarks
+
+See the [order benchmark results](docs/benchmarks.md) and [reproduction instructions](docs/benchmarking.md).
+
 ## Documentation
 
 - <a id="serialization"></a>[Serialization](docs/serialization.md) and <a id="deserialization"></a>[deserialization](docs/deserialization.md)

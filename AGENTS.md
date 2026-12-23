@@ -32,6 +32,11 @@ For release/version changes, also verify `find_package(SerialXML <version> EXACT
 
 Follow `.clang-format` and existing naming; keep PRs focused and report the checks actually run. See `CONTRIBUTING.md` for the contribution workflow.
 
+## Token Efficiency
+
+Batch related reads for each decision and keep file references. Revisit unchanged
+evidence only for a new question. Extract just the needed fields from structured reports.
+
 ## Stable documentation
 
 - Keep `docs/quickstart.md` as the runnable walkthrough. Include `examples/edit_settings.cpp` directly and keep the README preview and observed output in sync. Run the example from a fresh build directory in the dev container when changing the walkthrough.

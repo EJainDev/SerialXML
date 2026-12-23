@@ -6,6 +6,66 @@ import serial_xml;
 
 std::string clean_to_xml(auto obj) { return serial_xml::to_xml(obj, false); }
 
+TEST(Serialization, ReusesOutputAcrossDocuments) {
+  struct BufferRecord {
+    std::string text;
+    std::vector<int> values;
+  };
+  std::string xml;
+  xml.reserve(1024);
+  const auto capacity = xml.capacity();
+  serial_xml::to_xml_into(xml, BufferRecord{"a&b", {1, 2}}, false, "row");
+  EXPECT_EQ(xml,
+            "<row><text>a&amp;b</text><values><element>1</element>"
+            "<element>2</element></values></row>");
+  serial_xml::to_xml_into(xml, BufferRecord{"ok", {}}, false);
+  EXPECT_EQ(xml, "<BufferRecord><text>ok</text><values/></BufferRecord>");
+  EXPECT_EQ(xml.capacity(), capacity);
+}
+
+TEST(Deserialization, KeepsDecodedStringsAcrossItems) {
+  struct DecodedStrings {
+    std::vector<std::string> values;
+  };
+  const DecodedStrings input{{std::string(128, '&'), "plain", "a<b", "c\rd"}};
+  EXPECT_EQ(serial_xml::from_xml<DecodedStrings>(serial_xml::to_xml(input)).values, input.values);
+}
+
+TEST(Deserialization, ReusesExistingStringAndVectorStorage) {
+  struct ReusableFields {
+    std::string text;
+    std::vector<int> values;
+  };
+  ReusableFields output;
+  output.text.reserve(512);
+  output.values.reserve(128);
+  const auto* text = output.text.data();
+  const auto* values = output.values.data();
+  for (int count : {64, 3, 96}) {
+    ReusableFields input{std::string(count, '&') + "\r<尾>", std::vector<int>(count, -42)};
+    serial_xml::from_xml(output, serial_xml::to_xml(input));
+    EXPECT_EQ(output.text, input.text);
+    EXPECT_EQ(output.values, input.values);
+    EXPECT_EQ(output.text.data(), text);
+    EXPECT_EQ(output.values.data(), values);
+  }
+}
+
+TEST(Deserialization, ValidatesWholeDocumentBeforeReusingFields) {
+  struct ValidatedRecord {
+    int id;
+    std::string text;
+  };
+  ValidatedRecord output{7, "unchanged"};
+  for (auto xml : {"<ValidatedRecord><id>8</id><text>good</text></ValidatedRecord>extra",
+                   "<ValidatedRecord><id>8</id><text>&amp;&#xD800;</text></ValidatedRecord>",
+                   "<ValidatedRecord><id>8</id><text>bad]]></text></ValidatedRecord>"}) {
+    EXPECT_THROW(serial_xml::from_xml(output, xml), serial_xml::deserialization_error);
+    EXPECT_EQ(output.id, 7);
+    EXPECT_EQ(output.text, "unchanged");
+  }
+}
+
 TEST(Naming, EmptyWithName) {
   struct[[= serial_xml::name{"MyStruct"}]] EmptyName {};
   EmptyName obj;

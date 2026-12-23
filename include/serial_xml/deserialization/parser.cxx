@@ -20,17 +20,68 @@ class xml_reader {
     return true;
   }
 
-  template <class T>
+  // In-place reads validate the whole document before writing. If the input
+  // overlaps any destination storage, let the snapshot reader handle it.
+  bool overlaps(const void* first, const void* last) const {
+    std::less<const void*> less;
+    return less(first, input_.data() + input_.size()) && less(input_.data(), last);
+  }
+
+  template <bool Check, class T>
   bool ordered(T& value, std::string_view closing) {
-    if constexpr (std::is_arithmetic_v<T> || std::same_as<T, std::string>) {
+    if constexpr (std::is_integral_v<T> && !std::same_as<T, bool>) {
+      // Parse once. Whitespace, references and invalid numbers take the
+      // general path, which performs normalization and error reporting.
+      auto first = input_.data() + position_;
+      T parsed;
+      auto [end, error] = std::from_chars(first, input_.data() + input_.size(), parsed);
+      if (error != std::errc{}) return false;
+      if constexpr (!Check) value = parsed;
+      position_ += end - first;
+      return consume(closing);
+    } else if constexpr (std::same_as<T, std::string>) {
+      if constexpr (Check) {
+        if (overlaps(value.data(), value.data() + value.size())) return false;
+        element_text(nullptr, true);
+      } else {
+        auto token = element_text(&value);
+        if (token.data() != value.data()) value.assign(token);
+      }
+      return consume(closing);
+    } else if constexpr (std::is_arithmetic_v<T>) {
       auto token = element_text();
       if (!consume(closing)) return false;
-      value = from_string<T>(token);
+      auto parsed = from_string<T>(token);
+      if constexpr (!Check) value = parsed;
       return true;
     } else if constexpr (direct_vector<T>) {
+      using Item = typename T::value_type;
+      if constexpr (Check) {
+        if constexpr (!std::is_arithmetic_v<Item>) {
+          return false;
+        } else {
+          if (!value.empty() && overlaps(value.data(), value.data() + value.size())) return false;
+          Item item{};
+          while (consume("<element>")) {
+            if (!ordered<true>(item, "</element>")) return false;
+          }
+          return consume(closing);
+        }
+      }
       value.clear();
+      if constexpr (std::is_arithmetic_v<Item>) {
+        // A scalar item occupies at least 20 bytes including its tags.
+        // Bound speculative allocation on malformed input.
+        auto rest = input_.substr(position_);
+        if (!value.capacity() && rest.starts_with("<element>")) {
+          // Search for the field name, skipping the common '<' tag prefix.
+          auto end = rest.find(closing.substr(2));
+          if (end != rest.npos && end >= 2) end -= 2;
+          if (end != rest.npos) value.reserve(std::min(end / 20, 4096uz));
+        }
+      }
       while (consume("<element>")) {
-        if (!ordered(value.emplace_back(), "</element>")) return false;
+        if (!ordered<false>(value.emplace_back(), "</element>")) return false;
       }
     } else {
       template for (constexpr auto m :
@@ -39,27 +90,31 @@ class xml_reader {
         constexpr auto key = std::meta::identifier_of(m);
         constexpr auto open = std::define_static_string("<" + std::string(key) + ">");
         constexpr auto close = std::define_static_string("</" + std::string(key) + ">");
-        if (!consume(open) || !ordered(value.[:m:], close)) return false;
+        if (!consume(open) || !ordered<Check>(value.[:m:], close)) return false;
       }
     }
     return consume(closing);
   }
 
-  template <class T>
+  template <bool Check = false, class T>
   bool direct(T& result, std::string_view root) {
+    if constexpr (Check) {
+      if (overlaps(std::addressof(result), std::addressof(result) + 1)) return false;
+    }
     consume("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
-    return consume("<") && consume(root) && consume(">") && ordered(result, "</") &&
+    return consume("<") && consume(root) && consume(">") && ordered<Check>(result, "</") &&
            consume(root) && consume(">") && position_ == input_.size();
   }
 
-  inline xml_node read() {
+  xml_node read(xml_arena& arena) {
+    resource_ = &arena;
     if (input_.starts_with("\xEF\xBB\xBF")) position_ = 3;
     whitespace();
     if (starts("<?xml") && input_.size() > position_ + 5 &&
         trim(input_.substr(position_ + 5, 1)).empty())
       declaration();
     miscellaneous();
-    xml_node root(&resource_);
+    xml_node root(resource_);
     element(root, 0);
     miscellaneous();
     if (position_ != input_.size()) fail("Trailing content after root element");
@@ -69,7 +124,8 @@ class xml_reader {
  private:
   // Small documents allocate their temporary tree entirely on the stack.
   // Large documents transparently spill into the monotonic resource's upstream allocator.
-  xml_arena resource_;
+  xml_arena* resource_ = nullptr;
+  std::string scratch_;
   std::string_view input_;
   std::size_t position_ = 0;
 
@@ -110,90 +166,93 @@ class xml_reader {
     return true;
   }
 
-  std::string_view decode(std::string_view value, bool entities = true, bool attribute = false) {
-    if (plain_ascii(value, entities)) return value;
-    std::pmr::string output(&resource_);
-    bool changed = false;
-    auto begin_output = [&](std::size_t index) {
-      if (!changed) {
-        output.assign(value.substr(0, index));
-        changed = true;
-      }
-    };
-    for (std::size_t i = 0; i < value.size(); ++i) {
-      unsigned char c = value[i];
-      if (c == '&' && entities) {
-        begin_output(i);
-        auto end = value.find(';', i + 1);
-        if (end == std::string_view::npos) fail("Unterminated entity reference");
-        auto entity = value.substr(i + 1, end - i - 1);
-        if (entity == "amp")
-          output += '&';
-        else if (entity == "lt")
-          output += '<';
-        else if (entity == "gt")
-          output += '>';
-        else if (entity == "quot")
-          output += '\"';
-        else if (entity == "apos")
-          output += '\'';
-        else if (entity.starts_with('#')) {
-          entity.remove_prefix(1);
-          int base = 10;
-          if (entity.starts_with('x')) {
-            base = 16;
-            entity.remove_prefix(1);
-          }
-          std::uint32_t codepoint{};
-          auto [ptr, error] =
-              std::from_chars(entity.data(), entity.data() + entity.size(), codepoint, base);
-          if (entity.empty() || error != std::errc{} || ptr != entity.data() + entity.size())
-            fail("Invalid character reference");
-          if (!valid_character(codepoint)) fail("Invalid XML character reference");
-          // Encoded references need at most four UTF-8 bytes.
-          if (codepoint < 0x80)
-            output += static_cast<char>(codepoint);
-          else {
-            unsigned count = codepoint < 0x800 ? 2 : codepoint < 0x10000 ? 3 : 4;
-            output += static_cast<char>((count == 2   ? 0xC0
-                                         : count == 3 ? 0xE0
-                                                      : 0xF0) |
-                                        (codepoint >> (6 * (count - 1))));
-            for (unsigned j = count - 1; j > 0; --j)
-              output += static_cast<char>(0x80 | ((codepoint >> (6 * (j - 1))) & 0x3F));
-          }
-        } else
-          fail("Unknown entity reference");
-        i = end;
-      } else if (c < 0x80) {
-        if (!valid_character(c)) fail("Invalid XML character");
-        if (c == '\r' || (attribute && (c == '\n' || c == '\t'))) {
-          begin_output(i);
-          output += attribute ? ' ' : '\n';
-          if (c == '\r' && i + 1 < value.size() && value[i + 1] == '\n') ++i;
-        } else if (changed)
-          output += static_cast<char>(c);
-      } else {
-        unsigned length = c >= 0xC2 && c <= 0xDF   ? 2
-                          : c >= 0xE0 && c <= 0xEF ? 3
-                          : c >= 0xF0 && c <= 0xF4 ? 4
-                                                   : 0;
-        if (!length || i + length > value.size()) fail("Invalid UTF-8");
-        std::uint32_t codepoint = c & (0x7F >> length);
-        for (unsigned j = 1; j < length; ++j) {
-          auto next = static_cast<unsigned char>(value[i + j]);
-          if ((next & 0xC0) != 0x80) fail("Invalid UTF-8");
-          codepoint = (codepoint << 6) | (next & 0x3F);
-        }
-        if ((length == 2 && codepoint < 0x80) || (length == 3 && codepoint < 0x800) ||
-            (length == 4 && codepoint < 0x10000) || !valid_character(codepoint))
-          fail("Invalid UTF-8");
-        if (changed) output.append(value.substr(i, length));
-        i += length - 1;
-      }
+  // Consume one reference, including the semicolon.
+  std::uint32_t reference(std::string_view value, std::size_t& i) const {
+    const auto rest = value.substr(i);
+    if (rest.starts_with("&amp;")) {
+      i += 5;
+      return '&';
     }
-    if (!changed) return value;
-    auto* data = static_cast<char*>(resource_.allocate(output.size(), alignof(char)));
+    if (rest.starts_with("&lt;")) {
+      i += 4;
+      return '<';
+    }
+    if (rest.starts_with("&gt;")) {
+      i += 4;
+      return '>';
+    }
+    if (rest.starts_with("&quot;")) {
+      i += 6;
+      return '"';
+    }
+    if (rest.starts_with("&apos;")) {
+      i += 6;
+      return '\'';
+    }
+    const auto end = value.find(';', i + 1);
+    if (end == value.npos) fail("Unterminated entity reference");
+    if (!rest.starts_with("&#")) fail("Unknown entity reference");
+    const bool hex = rest.starts_with("&#x");
+    std::uint32_t codepoint{};
+    const auto last = value.data() + end;
+    auto [ptr, error] =
+        std::from_chars(value.data() + i + (hex ? 3 : 2), last, codepoint, hex ? 16 : 10);
+    if (error != std::errc{} || ptr != last) fail("Invalid character reference");
+    if (!valid_character(codepoint)) fail("Invalid XML character reference");
+    i = end + 1;
+    return codepoint;
+  }
+
+  static void append_codepoint(std::string& output, std::uint32_t codepoint) {
+    if (codepoint < 0x80) {
+      output += static_cast<char>(codepoint);
+      return;
+    }
+    unsigned count = codepoint < 0x800 ? 2 : codepoint < 0x10000 ? 3 : 4;
+    output += static_cast<char>((count == 2   ? 0xC0
+                                 : count == 3 ? 0xE0
+                                              : 0xF0) |
+                                (codepoint >> (6 * (count - 1))));
+    for (unsigned j = count - 1; j > 0; --j)
+      output += static_cast<char>(0x80 | ((codepoint >> (6 * (j - 1))) & 0x3F));
+  }
+
+  std::string_view decode(std::string_view value, bool entities = true, bool attribute = false,
+                          std::string* destination = nullptr, bool validate_only = false) {
+    if (plain_ascii(value, entities)) return value;
+    // Borrow unchanged text. Copy complete runs between normalized characters
+    // into the destination, or into shared scratch for tree nodes.
+    auto& output = destination ? *destination : scratch_;
+    std::size_t start = 0;
+    for (std::size_t i = 0; i < value.size();) {
+      const auto index = i;
+      const unsigned char c = value[i];
+      std::uint32_t codepoint;
+      if (c == '&' && entities) {
+        codepoint = reference(value, i);
+      } else if (c == '\r' || (attribute && (c == '\n' || c == '\t'))) {
+        codepoint = attribute ? ' ' : '\n';
+        ++i;
+        if (c == '\r' && i < value.size() && value[i] == '\n') ++i;
+      } else {
+        if (!next_codepoint(value, i, codepoint))
+          fail(c < 128 ? "Invalid XML character" : "Invalid UTF-8");
+        continue;
+      }
+      if (validate_only) continue;
+      if (start == 0) {
+        output.clear();
+        // A run of &amp; references decodes to one byte per five input bytes.
+        output.reserve(index + (value.size() - index) / 5);
+      }
+      if (index != start) output.append(value.substr(start, index - start));
+      append_codepoint(output, codepoint);
+      start = i;
+    }
+    if (start == 0) return value;
+    output.append(value.substr(start));
+    if (!resource_) return output;
+    auto* data = static_cast<char*>(resource_->allocate(output.size(), alignof(char)));
     std::memcpy(data, output.data(), output.size());
     return {data, output.size()};
   }
@@ -298,19 +357,20 @@ class xml_reader {
         break;
     }
   }
-  [[gnu::always_inline]] inline std::string_view element_text() {
-    auto begin = position_;
-    bool plain = true;
-    while (position_ < input_.size() && input_[position_] != '<') {
-      auto c = static_cast<unsigned char>(input_[position_]);
-      plain = plain && c >= 0x20 && c < 0x80 && c != '&';
-      if (c == ']' && input_.substr(position_).starts_with("]]>"))
-        fail("Unescaped CDATA terminator");
-      ++position_;
+  std::string_view element_text(std::string* destination = nullptr, bool validate_only = false) {
+    const auto begin = position_;
+    const auto end = input_.find('<', begin);
+    if (end == input_.npos) {
+      position_ = input_.size();
+      fail("Unterminated element text");
     }
-    if (position_ == input_.size()) fail("Unterminated element text");
-    auto value = input_.substr(begin, position_ - begin);
-    return plain ? value : decode(value);
+    const auto value = input_.substr(begin, end - begin);
+    if (const auto bad = value.find("]]>"); bad != value.npos) {
+      position_ = begin + bad;
+      fail("Unescaped CDATA terminator");
+    }
+    position_ = end;
+    return decode(value, true, false, destination, validate_only);
   }
 
   void element(xml_node& node, std::size_t depth) {
@@ -380,7 +440,7 @@ class xml_reader {
           bool carriage_return = starts("&#13;<![CDATA[");
           if (!terminator && !carriage_return) {
             if (split) {
-              auto* data = static_cast<char*>(resource_.allocate(joined.size(), alignof(char)));
+              auto* data = static_cast<char*>(resource_->allocate(joined.size(), alignof(char)));
               std::memcpy(data, joined.data(), joined.size());
               node.text.push_back(node.resource, {{data, joined.size()}, true});
             } else {
@@ -403,7 +463,7 @@ class xml_reader {
                  input_[position_ + 1] == '?') {
         processing_instruction();
       } else if (input_[position_] == '<') {
-        auto& nested = node.children.emplace_back(&resource_, &resource_);
+        auto& nested = node.children.emplace_back(resource_, resource_);
         element(nested, depth + 1);
       } else {
         node.text.push_back(node.resource, {element_text(), false});

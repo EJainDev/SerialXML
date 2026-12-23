@@ -10,8 +10,9 @@ import :validation;
 namespace serial_xml {
 // Indent element-only content; text-bearing and xml:space subtrees stay byte-for-byte intact.
 export auto prettify(const std::string& xml) -> std::string {
+  detail::xml_arena arena;
   detail::xml_reader reader(xml);
-  [[maybe_unused]] auto root = reader.read();
+  [[maybe_unused]] auto root = reader.read(arena);
   struct token {
     std::size_t begin;
     std::size_t end;
