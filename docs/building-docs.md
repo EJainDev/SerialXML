@@ -65,11 +65,9 @@ for supported hosting options. The public URL is optional for local builds.
 - `examples.md` includes the repository's actual hello-world source. Shared CMake
   setup lives in `_snippets/CMakeLists.txt` to keep installation and the tutorial
   aligned.
-- The homepage reuses `assets/SerialXML.png`, the README banner. Theme colors
-  in `conf.py` and button accents in `_static/custom.css` follow its blue, cyan,
-  and navy palette.
+- The quick start includes `examples/edit_settings.cpp` directly. Check its output against the README before publishing.
 - `_templates/page.html` adds section navigation and breadcrumbs to Furo.
-  `_static/custom.css` styles the landing cards, navigation, and light/dark themes.
+  `_static/custom.css` styles the original `assets/SerialXML.png` banner, navigation, and light/dark themes.
   Keep navigation usable without JavaScript and test narrow screens and keyboard focus.
 - `requirements.txt` pins the documentation dependencies and their dependencies.
   Update and verify them together when upgrading Sphinx or the theme.

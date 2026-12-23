@@ -68,5 +68,4 @@ counts with your measurements. Hardware, compiler settings, and XML shape affect
 both absolute timings and relative performance.
 
 The libraries emit different archive metadata and container names. Compare time
-per logical order rather than XML bytes per second. The [recorded benchmark results](benchmarks.md)
-provide the repository’s workload and environment for comparison.
+per logical order rather than XML bytes per second. Describe the [workload](benchmarks.md) and environment alongside each result.

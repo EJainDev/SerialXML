@@ -10,7 +10,7 @@ project = "SerialXML"
 author = "SerialXML contributors"
 html_show_copyright = False
 version = "1.0"
-release = "1.0.2"
+release = "1.0.3"
 
 extensions = ["myst_parser", "cpp26"]
 source_suffix = {".rst": "restructuredtext", ".md": "markdown"}
@@ -34,34 +34,32 @@ nitpick_ignore = [
 ]
 
 html_theme = "furo"
-html_title = "SerialXML documentation"
+html_title = "SerialXML 1.0.3"
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
 html_js_files = ["api-search.js"]
 html_theme_options = {
-    # Blue/cyan accents and navy text echo the README banner. Link colors use
-    # darker/lighter variants to retain contrast in each theme.
     "light_css_variables": {
-        "color-brand-primary": "#3679f5",
-        "color-brand-content": "#245fd1",
-        "color-foreground-primary": "#0b1425",
-        "color-foreground-secondary": "#536078",
+        "color-brand-primary": "#2864ee",
+        "color-brand-content": "#1856d4",
+        "color-foreground-primary": "#0b162e",
+        "color-foreground-secondary": "#485e80",
         "color-background-primary": "#ffffff",
-        "color-background-secondary": "#f5f9ff",
-        "color-background-border": "#d8e4f4",
-        "color-sidebar-background": "#f5f9ff",
-        "color-sidebar-link-text": "#536078",
+        "color-background-secondary": "#f4f8ff",
+        "color-background-border": "#dbe5f6",
+        "color-sidebar-background": "#f4f8ff",
+        "color-sidebar-link-text": "#485e80",
     },
     "dark_css_variables": {
-        "color-brand-primary": "#6cbdff",
-        "color-brand-content": "#82c4ff",
-        "color-foreground-primary": "#e8effb",
-        "color-foreground-secondary": "#b0bfd6",
-        "color-background-primary": "#0b1425",
-        "color-background-secondary": "#14223b",
-        "color-background-border": "#2a3d5b",
-        "color-sidebar-background": "#101c30",
-        "color-sidebar-link-text": "#b0bfd6",
+        "color-brand-primary": "#67bfff",
+        "color-brand-content": "#89caff",
+        "color-foreground-primary": "#eaf2ff",
+        "color-foreground-secondary": "#b3c6e5",
+        "color-background-primary": "#0b162e",
+        "color-background-secondary": "#142441",
+        "color-background-border": "#293f61",
+        "color-sidebar-background": "#0e1b34",
+        "color-sidebar-link-text": "#b3c6e5",
     },
     "source_repository": "https://github.com/EJainDev/SerialXML/",
     "source_branch": "main",

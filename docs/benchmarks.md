@@ -1,30 +1,42 @@
+<span id="benchmarks"></span>
+
 # Benchmarks
 
 ## Recorded results
 
-SerialXML serialized an order in **364.8 ns** and deserialized it in **491.0 ns**
-at the median. Each value below is the median of five run averages. Lower times
-are better.
+Compared with `main` (`b4ef4fc`, v1.0.3), the merged branch took **54.7% less
+time to serialize** and **9.3% less time to deserialize** the same order.
+Both builds produced 708-byte SerialXML output and passed all round-trip checks.
+
+| Operation | Main median (range), ns/order | Merged median (range), ns/order |
+| --- | ---: | ---: |
+| Serialize | 874.3 (859–913) | 396.4 (392–422) |
+| Deserialize | 596.4 (590–603) | 540.7 (525–562) |
+
+We ran five trials on main followed by five on the merged branch. Each median
+summarizes five run averages. Lower times are better.
+
+## Library comparison on the merged branch
 
 | Library | Serialize (ns/order) | Deserialize (ns/order) | XML bytes |
 | --- | ---: | ---: | ---: |
-| **SerialXML** | **364.8** | **491.0** | 708 |
-| pugixml | 1,434.7 | 871.6 | 671 |
-| cereal | 7,412.8 | 3,041.5 | 936 |
-| Boost.Serialization | 7,142.8 | 12,485.5 | 1,111 |
+| **SerialXML** | **396.4** | **540.7** | 708 |
+| pugixml | 1,564.8 | 947.1 | 671 |
+| cereal | 8,113.7 | 3,209.9 | 936 |
+| Boost.Serialization | 7,801.4 | 14,083.8 | 1,111 |
 
 ## Variation and relative time
 
 The ranges show the lowest and highest run averages in ns/order. The ratios
 divide each library’s median by SerialXML’s median for the same operation.
-For example, pugixml took 1.78 times as long to read the order.
+For example, pugixml took 1.75 times as long to read the order.
 
 | Library | Write range | Read range | Write ratio | Read ratio |
 | --- | ---: | ---: | ---: | ---: |
-| SerialXML | 360–414 | 489–503 | 1.00× | 1.00× |
-| pugixml | 1,425–1,438 | 865–910 | 3.93× | 1.78× |
-| cereal | 7,329–7,500 | 2,985–3,126 | 20.32× | 6.19× |
-| Boost.Serialization | 7,024–7,508 | 12,467–13,076 | 19.58× | 25.43× |
+| SerialXML | 392–422 | 525–562 | 1.00× | 1.00× |
+| pugixml | 1,516–1,632 | 928–1,026 | 3.95× | 1.75× |
+| cereal | 7,927–8,162 | 3,118–3,320 | 20.47× | 5.94× |
+| Boost.Serialization | 7,602–8,180 | 13,624–14,442 | 19.68× | 26.05× |
 
 ## Workload
 

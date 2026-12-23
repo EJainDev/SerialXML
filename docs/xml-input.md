@@ -1,5 +1,11 @@
 # XML input reference
 
+## Errors and limitations
+
+Catch `serial_xml::deserialization_error` for malformed XML, missing required values and built-in conversion errors. If an existing object must survive a failed conversion unchanged, read a new value first and only replace the original after success. See [update behavior](#failure-and-update-behavior) for setter and conversion exceptions.
+
+The reader maps selected fields. It does not preserve the source document. See [round trips](explanation/round-trips.md) for what can change.
+
 This page specifies the XML syntax and reconstruction rules accepted by
 `serial_xml::from_xml`. Function signatures are in the [API reference](api.rst).
 For task-oriented examples, see [Deserialize XML](deserialization.md).

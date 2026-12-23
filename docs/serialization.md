@@ -1,5 +1,7 @@
 # Write XML and adapt schemas
 
+`serial_xml::to_xml(value)` returns a `std::string`. The [quick start](quickstart.md) uses `to_xml(value, false)` to omit the declaration.
+
 Choose whether to write a complete document, omit the declaration, or override the
 root name for a particular destination. This application demonstrates all three
 with the same record, then reads the named-root document back.

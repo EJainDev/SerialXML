@@ -45,8 +45,6 @@ Need an exact rule rather than a procedure? Open the [reference](../reference/in
 :hidden:
 :maxdepth: 1
 
-../installation
-../serialization
 simple-record
 attributes
 naming
@@ -60,8 +58,6 @@ optional-values
 text-and-cdata
 numeric-formatting
 escaping
-../deserialization
 custom-conversion
-../examples
 ../benchmarking
 ```

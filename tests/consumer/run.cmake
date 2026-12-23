@@ -49,20 +49,15 @@ run("${CMAKE_COMMAND}"
 run("${CMAKE_COMMAND}" --build "${smoke}/installed" --target consumer)
 run("${smoke}/installed/consumer")
 
-# Compile the published Quick Start and FetchContent setup verbatim, using local
-# sources.
+# Compile the README example with the FetchContent file included by the CMake guide.
 file(READ "${SERIAL_XML_SOURCE_DIR}/README.md" readme)
-string(REGEX MATCH "```cpp\n// main.cpp\n([^`]*)```" quick_start "${readme}")
+string(REGEX MATCH "```cpp\n([^`]+)```" quick_start "${readme}")
 if(NOT quick_start)
   message(FATAL_ERROR "README Quick Start code block not found")
 endif()
 file(WRITE "${smoke}/readme/main.cpp" "${CMAKE_MATCH_1}")
-string(REGEX MATCH "```cmake\n(cmake_minimum_required[^`]*)```" cmake_example
-             "${readme}")
-if(NOT cmake_example)
-  message(FATAL_ERROR "README CMake code block not found")
-endif()
-file(WRITE "${smoke}/readme/CMakeLists.txt" "${CMAKE_MATCH_1}")
+file(COPY_FILE "${SERIAL_XML_SOURCE_DIR}/docs/_snippets/CMakeLists.txt"
+     "${smoke}/readme/CMakeLists.txt")
 run("${CMAKE_COMMAND}"
     -S
     "${smoke}/readme"

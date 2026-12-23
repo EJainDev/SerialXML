@@ -1,7 +1,7 @@
 {% extends "!page.html" %}
 {% block content %}
 <nav class="section-nav" aria-label="Documentation sections">
-  {% for doc, label in [("tutorials/index", "Tutorials"), ("how-to/index", "How-to guides"), ("reference/index", "Reference"), ("explanation/index", "Explanation")] %}
+  {% for doc, label in [("quickstart", "Quick start"), ("installation", "CMake"), ("serialization", "Write"), ("deserialization", "Read"), ("annotations", "Annotations"), ("xml-input", "Errors"), ("api", "API")] %}
   <a href="{{ pathto(doc) }}"{% if pagename == doc %} aria-current="page"{% elif parents | selectattr("link", "equalto", pathto(doc)) | list %} class="active-section"{% endif %}>{{ label }}</a>
   {% endfor %}
 </nav>
