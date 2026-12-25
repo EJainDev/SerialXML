@@ -12,6 +12,8 @@ Boost.Serialization and cereal. CMake fetches pugixml 1.16. Check
 `-DCMAKE_CXX_COMPILER=/path/to/compiler` to the configure command in a fresh
 build directory. The [recorded run](benchmarks.md) used `/usr/local/bin/g++-16`,
 which reported experimental GCC 17.
+For the same source as the recorded run, use a separate checkout at `e79c965dd0fee37e46621cf1baca1de34735dc7c`. Match the [measurement environment](benchmarks.md#measurement-environment) and stop other heavy workloads before timing.
+
 From the repository root, configure the release build with tests and benchmarks:
 
 ```bash

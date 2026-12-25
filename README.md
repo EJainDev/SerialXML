@@ -4,6 +4,8 @@
 
 SerialXML maps XML strings to typed C++26 objects and writes those objects back to XML strings. With `import serial_xml;`, reflection maps members by name and annotations customize the XML.
 
+Choose SerialXML when a C++ type defines the XML you want to read and write. Declare the mapping once and use it in both directions. Choose [pugixml](https://pugixml.org/docs/manual.html) when you want to query a document with XPath or edit a node while keeping unrelated elements. [Compare the same edit in both libraries](docs/quickstart.md#compare-with-pugixml).
+
 ## Quick start
 
 [Edit settings](examples/edit_settings.cpp) reads literal XML, checks that the values are `3` and `"Test & QA"`, then changes only the revision.
@@ -13,12 +15,14 @@ Input:  <settings revision="3"><profile_name>Test &amp; QA</profile_name></setti
 Output: <settings revision="4"><profile_name>Test &amp; QA</profile_name></settings>
 ```
 
-Open the repository in a dev container. From the checkout root inside the container, run:
+1. Install Docker and the VS Code Dev Containers extension. Start Docker.
+2. Clone [SerialXML](https://github.com/EJainDev/SerialXML) and open the checkout in VS Code. Choose **Open in Dev Container** (or **Dev Containers: Reopen in Container** from the Command Palette).
+3. Once setup finishes, open a terminal in the container at the repository root. Run the following commands.
 
 ```sh
-cmake -S . -B build/launch-103 -G Ninja -DBUILD_EXAMPLES=ON -DBUILD_TESTS=OFF -DBUILD_BENCHMARKS=OFF
-cmake --build build/launch-103 --target edit_settings
-./build/launch-103/examples/edit_settings
+cmake -S . -B build/launch-104 -G Ninja -DBUILD_EXAMPLES=ON -DBUILD_TESTS=OFF -DBUILD_BENCHMARKS=OFF
+cmake --build build/launch-104 --target edit_settings --parallel 1
+./build/launch-104/examples/edit_settings
 ```
 
 **Toolchain** — Use GCC 16.1+ with C++26 reflection, annotations and `import std`, CMake 4.3.3+ and Ninja. The dev container supplies GCC 16.2 and CMake 4.4.3. Other compilers are unsupported.
@@ -58,11 +62,11 @@ The writer builds XML from mapped fields. Comments, source formatting and unknow
 
 ## Installation
 
-Follow the [quick start](docs/quickstart.md) or [add SerialXML to a CMake project](docs/installation.md). Pin FetchContent to `v1.0.4` and link `serial_xml::serial_xml`.
+Follow the [quick start](docs/quickstart.md) or [add SerialXML to a CMake project](docs/installation.md). Use the [pinned FetchContent configuration](docs/_snippets/CMakeLists.txt) and link `serial_xml::serial_xml`.
 
 ## Benchmarks
 
-See the [order benchmark results](docs/benchmarks.md) and [reproduction instructions](docs/benchmarking.md).
+On one three-item order, median write/read times were **396/541 ns** for SerialXML and **1,565/947 ns** for manual pugixml object mapping. This historical GCC 17 experiment measured whole conversions, including construction of the output string or object. For hardware, versions and limits, see the [order benchmark results](docs/benchmarks.md) and [reproduction instructions](docs/benchmarking.md).
 
 ## Documentation
 
