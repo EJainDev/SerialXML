@@ -4,6 +4,8 @@
 
 ## Recorded results
 
+These historical measurements use [commit e79c965](https://github.com/EJainDev/SerialXML/commit/e79c965dd0fee37e46621cf1baca1de34735dc7c) from the 1.0.4 merge. The library and benchmark sources are identical at the package correction (`265c6f4`). The measurements used experimental GCC 17. They do not predict timings in the GCC 16 dev container.
+
 Compared with `main` (`b4ef4fc`, v1.0.3), the merged branch took **54.7% less
 time to serialize** and **9.3% less time to deserialize** the same order.
 Both builds produced 708-byte SerialXML output and passed all round-trip checks.
@@ -37,6 +39,8 @@ For example, pugixml took 1.75 times as long to read the order.
 | pugixml | 1,516–1,632 | 928–1,026 | 3.95× | 1.75× |
 | cereal | 7,927–8,162 | 3,118–3,320 | 20.47× | 5.94× |
 | Boost.Serialization | 7,602–8,180 | 13,624–14,442 | 19.68× | 26.05× |
+
+For an application that only changes an attribute, pugixml can edit the parsed tree directly. The comparison below requires a complete typed object in both directions. It measures neither a single node edit nor parser speed in isolation.
 
 ## Workload
 

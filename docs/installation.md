@@ -19,7 +19,7 @@ supported.
 
 ## Create a consumer application
 
-Create an empty application directory. FetchContent needs Git and network access on the first configure. The release pin requires the published `v1.0.3` tag. Save this complete configuration as
+Create an empty application directory. FetchContent needs Git and network access on the first configure. The existing `v1.0.4` tag reports package version 1.0.3. Both paths below pin commit `265c6f4`, which corrects the package version to 1.0.4. Save this complete configuration as
 `CMakeLists.txt`; it selects C++26, enables standard-library modules, fetches
 SerialXML, and links the executable to its exported target.
 
@@ -53,11 +53,14 @@ int main() {
 You now have both files needed for the consumer. `import serial_xml;` uses the
 module built by CMake; linking the target supplies the reflection compiler options.
 
-## Install from source
+## Optional alternative: install from source
+
+If you used FetchContent, skip to [building the consumer](#configure-and-build-the-consumer).
 
 ```bash
-git clone --branch v1.0.3 https://github.com/EJainDev/SerialXML.git
+git clone https://github.com/EJainDev/SerialXML.git
 cd SerialXML
+git checkout --detach 265c6f4b6556be5d899a4ca04db21469299133ee
 
 cmake --preset release-gcc -DBUILD_EXAMPLES=OFF -DBUILD_BENCHMARKS=OFF
 cmake --build --preset build-release
@@ -68,7 +71,7 @@ Use the same compiler and standard-module setup shown above, then replace the
 section from `include(FetchContent)` through the end of the file with:
 
 ```cmake
-find_package(SerialXML 1.0 CONFIG REQUIRED)
+find_package(SerialXML 1.0.4 EXACT CONFIG REQUIRED)
 add_executable(my_app main.cpp)
 target_link_libraries(my_app PRIVATE serial_xml::serial_xml)
 ```
