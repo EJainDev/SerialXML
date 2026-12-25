@@ -1,4 +1,4 @@
-# SerialXML v1.0.3
+# SerialXML v1.0.4
 
 ![SerialXML — Modern C++ XML Serialization](assets/SerialXML.png)
 
@@ -58,7 +58,7 @@ The writer builds XML from mapped fields. Comments, source formatting and unknow
 
 ## Installation
 
-Follow the [quick start](docs/quickstart.md) or [add SerialXML to a CMake project](docs/installation.md). Pin FetchContent to `v1.0.3` and link `serial_xml::serial_xml`.
+Follow the [quick start](docs/quickstart.md) or [add SerialXML to a CMake project](docs/installation.md). Pin FetchContent to `v1.0.4` and link `serial_xml::serial_xml`.
 
 ## Benchmarks
 

@@ -19,7 +19,7 @@ supported.
 
 ## Create a consumer application
 
-Create an empty application directory. FetchContent needs Git and network access on the first configure. The release pin requires the published `v1.0.3` tag. Save this complete configuration as
+Create an empty application directory. FetchContent needs Git and network access on the first configure. The release pin requires the published `v1.0.4` tag. Save this complete configuration as
 `CMakeLists.txt`; it selects C++26, enables standard-library modules, fetches
 SerialXML, and links the executable to its exported target.
 
@@ -56,7 +56,7 @@ module built by CMake; linking the target supplies the reflection compiler optio
 ## Install from source
 
 ```bash
-git clone --branch v1.0.3 https://github.com/EJainDev/SerialXML.git
+git clone --branch v1.0.4 https://github.com/EJainDev/SerialXML.git
 cd SerialXML
 
 cmake --preset release-gcc -DBUILD_EXAMPLES=OFF -DBUILD_BENCHMARKS=OFF

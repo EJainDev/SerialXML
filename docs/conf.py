@@ -10,7 +10,7 @@ project = "SerialXML"
 author = "SerialXML contributors"
 html_show_copyright = False
 version = "1.0"
-release = "1.0.3"
+release = "1.0.4"
 
 extensions = ["myst_parser", "cpp26"]
 source_suffix = {".rst": "restructuredtext", ".md": "markdown"}
@@ -34,7 +34,7 @@ nitpick_ignore = [
 ]
 
 html_theme = "furo"
-html_title = "SerialXML 1.0.3"
+html_title = "SerialXML 1.0.4"
 html_static_path = ["_static"]
 html_css_files = ["custom.css"]
 html_js_files = ["api-search.js"]
