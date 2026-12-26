@@ -63,7 +63,16 @@ When possible, prefer **Implement and test (PR)** so the change can be reviewed 
 
 ## Testing Guidelines
 
-- Use Google Test as the testing framework.
+- With `BUILD_TESTS=ON`, CMake fetches AnnoTest v1.0.0 and StructuralTuple.
+  The first configure needs Git and network access. AnnoTest links against
+  the SerialXML target from this checkout. Tests are off by default.
+- Add a `[[= test{}]]` method to a suite in `tests/test_serial_xml.cpp`.
+  Register new suites in `run_tests`. Use `assert_*` when later checks depend
+  on success and `expect_*` to continue after a failure. Pass the expected
+  value first to equality checks.
+- List cases with `build/debug/tests/serial_xml_tests --list` or run one with
+  `build/debug/tests/serial_xml_tests --filter Serialization.ReusesOutputAcrossDocuments`.
+  Use `--xml-output results.xml` for a report.
 - Run the full test suite before submitting changes: `ctest --test-dir build/debug --output-on-failure --no-tests=error`
 - Check both consumer paths after a build: `cmake -DSERIAL_XML_SOURCE_DIR="$PWD" -DSERIAL_XML_BINARY_DIR="$PWD/build/debug" -P tests/consumer/run.cmake`.
 - All tests must pass. Do not break existing functionality.

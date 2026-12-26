@@ -10,7 +10,7 @@
 - `include/serial_xml/core/`: shared field metadata, reflection, annotations, validation and errors. Keep field metadata shared rather than duplicating it in the reader and writer.
 - `include/serial_xml/serialization/`: writer, escaping, attributes, containers and formatting.
 - `include/serial_xml/deserialization/`: parser, nodes, conversions and reader. Keep the general reader fallback for shapes the ordered-aggregate fast path cannot handle. Reader changes should cover eligible and fallback cases.
-- `tests/test_serial_xml.cpp`: Google Test behavior/regression cases. `tests/consumer/`: installed package, source consumption and README smoke checks. Update the CMake module file set when adding or moving a partition; update `docs/` and `examples/` if user-facing behavior changes.
+- `tests/test_serial_xml.cpp`: AnnoTest behavior/regression cases. `tests/consumer/`: installed package, source consumption and README smoke checks. Update the CMake module file set when adding or moving a partition; update `docs/` and `examples/` if user-facing behavior changes.
 
 ## Build and verify
 
