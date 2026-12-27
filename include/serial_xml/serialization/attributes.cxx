@@ -1,3 +1,8 @@
+module;
+#ifdef __clang__
+#include <meta>
+#endif
+
 export module serial_xml:attributes;
 
 import std;
@@ -90,12 +95,12 @@ void add_attribute(std::string& result, std::string& buffer, const auto& value) 
 template <auto name>
 consteval auto get_tags() {
   std::string opening_tag;
-  opening_tag.reserve(std::strlen(name) + 2);
+  opening_tag.reserve(std::string_view(name).size() + 2);
   opening_tag += '<';
   opening_tag += name;
   opening_tag += '>';
   std::string closing_tag;
-  closing_tag.reserve(std::strlen(name) + 3);
+  closing_tag.reserve(std::string_view(name).size() + 3);
   closing_tag += "</";
   closing_tag += name;
   closing_tag += '>';

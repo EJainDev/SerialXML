@@ -1,3 +1,8 @@
+module;
+#ifdef __clang__
+#include <meta>
+#endif
+
 export module serial_xml:formatting;
 
 import std;
@@ -32,7 +37,7 @@ struct format_config {
 
   constexpr bool is_empty() const {
     if constexpr (std::same_as<F, std::nullptr_t>) {
-      return std::strcmp(value.value, "") == 0;
+      return value.value[0] == '\0';
     }
     return false;
   }
@@ -47,7 +52,7 @@ std::string format_value(const auto& input) {
     } else {
       static constexpr auto format_string =
           std::define_static_string(std::string("{:") + formatter.value.value + '}');
-      std::format_to(std::back_inserter(result), std::dynamic_format(format_string), input);
+      std::vformat_to(std::back_inserter(result), format_string, std::make_format_args(input));
     }
     return result;
   } else {

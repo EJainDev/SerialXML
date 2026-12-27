@@ -1,3 +1,11 @@
+module;
+#ifdef __clang__
+#include <deque>
+#include <forward_list>
+#include <meta>
+#include <valarray>
+#endif
+
 export module serial_xml:reflection;
 
 import std;
@@ -6,17 +14,6 @@ import :formatting;
 import :validation;
 
 namespace serial_xml {
-template <std::meta::info m>
-consteval std::meta::info get_namespace() {
-  if constexpr (std::meta::is_namespace(m)) {
-    return m;
-  }
-  if constexpr (std::meta::has_parent(m)) {
-    return get_namespace<std::meta::parent_of(m)>();
-  }
-  return m;
-}
-
 template <std::meta::info m>
 inline decltype(auto) get_value(auto&& s) {
   return (s.[:m:]);
@@ -28,12 +25,17 @@ inline decltype(auto) get_value(auto&& s) {
   return s.[:m:]();
 }
 
+// GCC retains const on marker annotations while Clang strips it.
+consteval bool annotation_is(std::meta::info type, std::meta::info marker) {
+  return std::meta::remove_cvref(type) == std::meta::remove_cvref(marker);
+}
+
 consteval bool is_annotated_setter(std::meta::info member) {
   if (!std::meta::is_function(member) && !std::meta::is_nonstatic_data_member(member) &&
       !std::meta::is_variable(member))
     return false;
   for (auto annotation : std::meta::annotations_of(member)) {
-    if (std::meta::type_of(annotation) == ^^decltype(serial_xml::setter)) return true;
+    if (annotation_is(std::meta::type_of(annotation), ^^decltype(serial_xml::setter))) return true;
   }
   return false;
 }
@@ -48,9 +50,9 @@ template <std::meta::info m>
   requires(std::meta::is_function(m))
 struct value_type<m> {
   static consteval std::meta::info reflected_type() {
-    if constexpr ((is_annotated_setter(m) || !std::meta::is_const(m)) &&
-                  std::meta::parameters_of(m).size() == 1) {
-      return std::meta::type_of(std::meta::parameters_of(m)[0]);
+    auto parameters = std::meta::parameters_of(m);
+    if ((is_annotated_setter(m) || !std::meta::is_const(m)) && parameters.size() == 1) {
+      return std::meta::type_of(parameters.front());
     } else {
       return std::meta::return_type_of(m);
     }
@@ -65,20 +67,22 @@ using value_t = typename value_type<m>::t;
 template <std::meta::info m>
 constexpr auto value_m_t = value_type<m>::m_t;
 
+consteval bool is_stl_sequence(std::meta::info t) {
+  return t == ^^std::vector || t == ^^std::array ||
+#if __has_include(<inplace_vector>)
+         t == ^^std::inplace_vector ||
+#endif
+         t == ^^std::deque || t == ^^std::forward_list || t == ^^std::span ||
+         t == ^^std::valarray;
+}
+
 template <std::meta::info m>
 consteval bool is_stl_handled() {
-  if constexpr (get_namespace<m>() ==
-                ^^std&& std::meta::has_template_arguments(std::meta::dealias(m))) {
-    static constexpr auto m_t = std::meta::template_of(std::meta::dealias(m));
-
-    if constexpr (m_t == ^^std::vector || m_t == ^^std::array || m_t == ^^std::inplace_vector ||
-                  m_t == ^^std::deque || m_t == ^^std::forward_list || m_t == ^^std::span ||
-                  m_t == ^^std::valarray || m_t == ^^std::optional) {
-      return true;
-    }
-  }
-
-  return false;
+  // Compare template identities directly, including libc++ inline namespaces.
+  constexpr auto type = std::meta::dealias(m);
+  if constexpr (!std::meta::has_template_arguments(type)) return false;
+  return is_stl_sequence(std::meta::template_of(type)) ||
+         std::meta::template_of(type) == ^^std::optional;
 }
 
 struct member_metadata {
@@ -109,21 +113,21 @@ consteval member_metadata get_annotations() {
 
   template for (constexpr auto a : annotations) {
     static constexpr auto a_t = std::meta::type_of(a);
-    if constexpr (a_t == ^^decltype(::serial_xml::attribute)) {
+    if constexpr (annotation_is(a_t, ^^decltype(::serial_xml::attribute))) {
       is_attribute = true;
-    } else if constexpr (a_t == ^^decltype(::serial_xml::cdata)) {
+    } else if constexpr (annotation_is(a_t, ^^decltype(::serial_xml::cdata))) {
       is_cdata = true;
-    } else if constexpr (a_t == ^^decltype(::serial_xml::no_iter)) {
+    } else if constexpr (annotation_is(a_t, ^^decltype(::serial_xml::no_iter))) {
       is_no_iter = true;
-    } else if constexpr (a_t == ^^decltype(::serial_xml::raw)) {
+    } else if constexpr (annotation_is(a_t, ^^decltype(::serial_xml::raw))) {
       is_raw = true;
-    } else if constexpr (a_t == ^^decltype(::serial_xml::skip)) {
+    } else if constexpr (annotation_is(a_t, ^^decltype(::serial_xml::skip))) {
       is_skip = true;
-    } else if constexpr (a_t == ^^decltype(::serial_xml::unpack)) {
+    } else if constexpr (annotation_is(a_t, ^^decltype(::serial_xml::unpack))) {
       is_unpack = true;
-    } else if constexpr (a_t == ^^decltype(::serial_xml::no_unpack)) {
+    } else if constexpr (annotation_is(a_t, ^^decltype(::serial_xml::no_unpack))) {
       is_unpack = false;
-    } else if constexpr (a_t == ^^decltype(::serial_xml::exclude_on_empty)) {
+    } else if constexpr (annotation_is(a_t, ^^decltype(::serial_xml::exclude_on_empty))) {
       is_exclude_on_empty = true;
     } else if constexpr (std::meta::has_template_arguments(a_t)) {
       if constexpr (std::meta::template_of(a_t) == ^^::serial_xml::format) {

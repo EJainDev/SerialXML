@@ -63,3 +63,28 @@ jobs:
           list-tests: failed
           list-suites: failed
           max-annotations: 50
+
+  bloomberg-clang:
+    runs-on: ubuntu-latest
+    container: vsavkov/clang-p2996:amd64
+    env:
+      CXX: clang++
+      CXXFLAGS: -stdlib=libc++ -freflection-latest
+      LD_LIBRARY_PATH: /opt/p2996/clang/lib/x86_64-unknown-linux-gnu
+      CMAKE_BUILD_PARALLEL_LEVEL: 1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare container tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ninja-build python3-pip
+          pip3 install --target /tmp/tools cmake==4.3.4
+          echo /tmp/tools/cmake/data/bin >> "$GITHUB_PATH"
+          clang++ --version
+      - name: Build examples and check source and installed consumers
+        run: |
+          cmake -S . -B build/clang -G Ninja -DBUILD_BENCHMARKS=OFF
+          cmake --build build/clang
+          build/clang/examples/edit_settings
+          build/clang/examples/deserialization
+          cmake -DSERIAL_XML_SOURCE_DIR="$PWD" -DSERIAL_XML_BINARY_DIR="$PWD/build/clang" -P tests/consumer/run.cmake
