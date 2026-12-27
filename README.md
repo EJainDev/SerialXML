@@ -1,4 +1,4 @@
-# SerialXML v1.0.4
+# SerialXML v1.0.5
 
 ![SerialXML — Modern C++ XML Serialization](assets/SerialXML.png)
 
