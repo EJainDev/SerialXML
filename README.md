@@ -25,7 +25,7 @@ cmake --build build/launch-104 --target edit_settings --parallel 1
 ./build/launch-104/examples/edit_settings
 ```
 
-**Toolchain** — Use GCC 16.1+ with C++26 reflection, annotations and `import std`, CMake 4.3.3+ and Ninja. The dev container supplies GCC 16.2 and CMake 4.4.3. This branch also supports [Bloomberg Clang with libc++](docs/installation.md#bloomberg-clang) in the P2996 Docker image.
+**Toolchain** — Use GCC 16.1+ with C++26 reflection, annotations and `import std`, CMake 4.3.3+ and Ninja. Choose the GCC 16.2 or [Bloomberg Clang with libc++](docs/installation.md#bloomberg-clang) dev container. Both supply CMake 4.4.3 and Ninja.
 
 ### How the edit works
 

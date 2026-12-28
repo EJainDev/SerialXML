@@ -14,7 +14,9 @@ For an application, choose FetchContent or an installed package. Both expose `se
 | Build system | Ninja | Used by the repository presets |
 | C++ standard | 26 | Required by the library |
 
-The dev container uses GCC 16.2.0 and CMake 4.4.3.
+In VS Code, select **Dev Containers: Reopen in Container** and choose GCC 16.2
+or Bloomberg clang-p2996. Both include CMake 4.4.3 and Ninja. Keep a separate
+build directory for each compiler because their module files are incompatible.
 
 ### Bloomberg Clang
 
@@ -24,30 +26,14 @@ This branch also builds with Bloomberg Clang 21.0.0git (commit `f72d85e5`) in
 Use this checkout for Clang. The older revision pinned in the GCC example below
 predates these changes.
 
-From the checkout root, run the following in a disposable container with the
-source mounted read-only at `/src`. The image includes `clang-scan-deps` and
-libc++ module sources. Set the compiler flags before configuring so CMake builds
-the standard module with the same options as the library and its consumers.
+The Clang dev container sets `CXX=clang++`, `CXXFLAGS="-stdlib=libc++ -freflection-latest"`
+and `LD_LIBRARY_PATH=/opt/p2996/clang/lib/x86_64-unknown-linux-gnu`.
+From the checkout root inside that container, run
 
 ```sh
-docker run --rm -it -v "$PWD:/src:ro" vsavkov/clang-p2996:amd64 bash
-```
-
-Inside the container, run
-
-```sh
-apt-get update
-apt-get install -y --no-install-recommends ninja-build python3-pip
-pip3 install --target /tmp/tools cmake==4.3.4
-export PATH=/tmp/tools/cmake/data/bin:$PATH
-export LD_LIBRARY_PATH=/opt/p2996/clang/lib/x86_64-unknown-linux-gnu
-export CXX=clang++
-export CXXFLAGS="-stdlib=libc++ -freflection-latest"
-export CMAKE_BUILD_PARALLEL_LEVEL=1
-cmake -S /src -B /tmp/build -G Ninja -DBUILD_BENCHMARKS=OFF
-cmake --build /tmp/build
-/tmp/build/examples/edit_settings
-cmake -DSERIAL_XML_SOURCE_DIR=/src -DSERIAL_XML_BINARY_DIR=/tmp/build -P /src/tests/consumer/run.cmake
+cmake -S . -B build/clang -G Ninja -DBUILD_TESTS=OFF -DBUILD_BENCHMARKS=OFF
+cmake --build build/clang -j2
+build/clang/examples/edit_settings
 ```
 
 Keep these environment settings when configuring a separate consumer. Use
