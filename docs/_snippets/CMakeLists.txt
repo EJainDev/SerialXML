@@ -12,7 +12,8 @@ project(my_app LANGUAGES CXX)
 include(FetchContent)
 FetchContent_Declare(
     serial_xml
-    SOURCE_DIR "${SERIAL_XML_SOURCE_DIR}"
+    GIT_REPOSITORY https://github.com/EJainDev/SerialXML.git
+    GIT_TAG 6232b5216d0ae5b18aa43541ddb8b55d3500d2a3 # Tested 1.0.5 checkout
 )
 FetchContent_MakeAvailable(serial_xml)
 

@@ -6,16 +6,17 @@ Read an XML string, change one integer and write a new string. The `edit_setting
 
 ## Run in the dev container
 
-The container supplies GCC 16.2, CMake 4.4.3 and Ninja. For a local build you need GCC 16.1+ with reflection, annotations and `import std`, CMake 4.3.3+ and Ninja. Selecting C++26 alone cannot enable missing compiler support. See [toolchain requirements](installation.md) if configuration fails.
+We tested GCC 16.2.0 and Bloomberg Clang 21.0.0git (`f72d85e5`, libc++) with CMake 4.4.3 and Ninja. The project minimum is CMake 4.3.3. For local builds, check the [compiler and standard library requirements](installation.md#requirements).
 
 1. Install Docker and the VS Code Dev Containers extension. Start Docker.
-2. Clone [SerialXML](https://github.com/EJainDev/SerialXML) and open the checkout in VS Code. Choose **Open in Dev Container** (or **Dev Containers: Reopen in Container** from the Command Palette).
-3. Once setup finishes, open a terminal in the container at the repository root. Run the following commands.
+2. Clone [SerialXML](https://github.com/EJainDev/SerialXML). To reproduce the tested 1.0.5 checkout, run `git checkout 6232b5216d0ae5b18aa43541ddb8b55d3500d2a3` in the clone.
+3. Open the folder in VS Code. Choose **Dev Containers: Reopen in Container**, then select **GCC 16.2** or **Bloomberg clang-p2996**.
+4. Run these commands from the repository root inside the container. Each container sets `CC` so the builds use separate directories.
 
 ```sh
-cmake -S . -B build/launch-104 -G Ninja -DBUILD_EXAMPLES=ON -DBUILD_TESTS=OFF -DBUILD_BENCHMARKS=OFF
-cmake --build build/launch-104 --target edit_settings --parallel 1
-./build/launch-104/examples/edit_settings
+cmake -S . -B "build/quick-$CC" -G Ninja -DBUILD_EXAMPLES=ON -DBUILD_TESTS=OFF -DBUILD_BENCHMARKS=OFF
+cmake --build "build/quick-$CC" --target edit_settings --parallel 1
+"./build/quick-$CC/examples/edit_settings"
 ```
 
 ## Check the result
