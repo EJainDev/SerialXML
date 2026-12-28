@@ -14,7 +14,7 @@ block()
   FetchContent_Declare(
     annotest
     GIT_REPOSITORY https://github.com/EJainDev/AnnoTest.git
-    GIT_TAG bda99af7cf36e556cb8481523eb0855fea0b35b8 # v1.0.0
+    GIT_TAG 804dfe865ef68c2001b9ba932be8b107f2a1b4c4 # v1.0.1 candidate
     EXCLUDE_FROM_ALL)
   FetchContent_MakeAvailable(annotest)
 endblock()

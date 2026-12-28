@@ -63,7 +63,8 @@ When possible, prefer **Implement and test (PR)** so the change can be reviewed 
 
 ## Testing Guidelines
 
-- With `BUILD_TESTS=ON`, CMake fetches AnnoTest v1.0.0 and StructuralTuple.
+- With `BUILD_TESTS=ON`, CMake fetches the pinned AnnoTest 1.0.1 candidate
+  and StructuralTuple v1.1.
   The first configure needs Git and network access. AnnoTest links against
   the SerialXML target from this checkout. Tests are off by default.
 - Add a `[[= test{}]]` method to a suite in `tests/test_serial_xml.cpp`.

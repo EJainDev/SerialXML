@@ -40,8 +40,8 @@ Keep these environment settings when configuring a separate consumer. Use
 `import serial_xml;` and link `serial_xml::serial_xml` as on GCC.
 This libc++ lacks `<simd>` and `<inplace_vector>`. Escaping uses the scalar
 path and `std::inplace_vector` support requires a library that provides it.
-The Clang CI job checks the examples and source and installed consumers.
-The GCC job runs the full unit suite.
+Both CI jobs run the full test suite and check source and installed consumers.
+The Clang job also runs the settings and deserialization examples.
 
 ## Create a consumer application
 

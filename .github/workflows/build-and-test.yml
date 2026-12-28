@@ -69,7 +69,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build examples and check source and installed consumers
+      - name: Run tests, examples and consumer checks
         uses: devcontainers/ci@v0.3
         with:
           configFile: .devcontainer/clang/devcontainer.json
@@ -78,8 +78,9 @@ jobs:
             set -eu
             export CMAKE_BUILD_PARALLEL_LEVEL=1
             clang++ --version
-            cmake -S . -B build/clang -G Ninja -DBUILD_BENCHMARKS=OFF
+            cmake -S . -B build/clang -G Ninja -DBUILD_TESTS=ON -DBUILD_BENCHMARKS=OFF
             cmake --build build/clang
+            ctest --test-dir build/clang --output-on-failure --no-tests=error
             build/clang/examples/edit_settings
             build/clang/examples/deserialization
             cmake -DSERIAL_XML_SOURCE_DIR="$PWD" -DSERIAL_XML_BINARY_DIR="$PWD/build/clang" -P tests/consumer/run.cmake
