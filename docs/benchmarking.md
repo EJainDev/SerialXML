@@ -71,3 +71,84 @@ both absolute timings and relative performance.
 
 The libraries emit different archive metadata and container names. Compare time
 per logical order rather than XML bytes per second. Describe the [workload](benchmarks.md) and environment alongside each result.
+
+## Typed XML workloads
+
+After the release configuration above, run the following from the repository root.
+
+```bash
+cmake --build build/release --target typed_xml_workloads
+./build/release/benchmarks/typed_xml_workloads --check
+taskset -c 4 ./build/release/benchmarks/typed_xml_workloads
+```
+
+Choose an available CPU or omit `taskset`. The check also runs as
+`TypedXml.Workloads` when both tests and benchmarks are enabled.
+
+### Fixture provenance
+
+The generator in `benchmarks/typed_xml_workloads.cpp` builds original UTF-8
+examples and expected objects locally under the repository license. Only the
+format conventions come from these public references.
+
+- [Android string resources](https://developer.android.com/guide/topics/resources/string-resource)
+  pair a name attribute with localized text. These labels mix entity references
+  and CDATA. Android formatting, styled spans and resource compilation are outside the test.
+- [NuGet packages.config](https://learn.microsoft.com/en-us/nuget/reference/packages-config)
+  uses empty elements with package ID, version and target framework attributes.
+  The invented package IDs need no registry access.
+- [RSS 2.0](https://www.rssboard.org/rss-specification) nests repeated items in
+  a channel with a numeric TTL. Descriptions contain HTML as text.
+
+Each subset has 3 and 128 records with deterministic names. These are repeatable
+shape tests, not samples of production size distributions or schema validators.
+
+### What is timed
+
+Both readers take the same immutable bytes and build the same owning structs.
+The pugixml adapter includes DOM construction, traversal, copies and conversion.
+Both writers start from those structs and return a new compact UTF-8 string
+without a declaration. The pugixml writer builds a fresh DOM. DOM load and
+save are separate reference costs for loading a tree and saving a preloaded tree.
+They skip object mapping. Destruction is included. Generation, file I/O and
+checks are outside the timed loops.
+
+Each reader must recover every expected field from the input, both typed
+outputs and the saved DOM. This allows lexical differences such as CDATA
+boundaries. The manual adapter targets these valid fixtures. It does not
+replicate SerialXML's duplicate checks or malformed-input diagnostics.
+
+With SerialXML the annotations on the model drive both directions. For example,
+`text_content` collects a label's text and CDATA alongside its name. Changing
+the model requires a reflection-capable rebuild. The pugixml adapter maintains
+two explicit mappings but can edit a single node and retain unrelated elements
+without modeling them. SerialXML rewrites only the mapped data.
+
+### Example release run
+
+Median nanoseconds per document on a shared AMD EPYC 9V74 VM, Linux CPU 4,
+GCC 16.2.0, `-O3 -DNDEBUG`, pugixml 1.16. Each cell is the median of five
+process medians. Each process warms each action for one batch, then rotates
+their order for nine batches of `max(100, floor(2000000 / input_bytes))` calls.
+The two builds ran sequentially, alternating which ran first.
+
+| Format | Records | Input bytes | SerialXML read | pugi read | SerialXML write | pugi write | DOM load | DOM save |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Android | 3 | 258 | 882 | 715 | 282 | 626 | 272 | 347 |
+| NuGet | 3 | 268 | 780 | 564 | 230 | 655 | 211 | 289 |
+| RSS | 3 | 574 | 1206 | 1365 | 547 | 1474 | 430 | 586 |
+| Android | 128 | 8675 | 30892 | 23523 | 9802 | 18945 | 7139 | 8863 |
+| NuGet | 128 | 9039 | 26750 | 16783 | 7726 | 21406 | 5073 | 6985 |
+| RSS | 128 | 16616 | 35525 | 41848 | 13606 | 39338 | 10565 | 14926 |
+
+SerialXML wrote faster in all six cases. The pugixml adapter read Android and
+NuGet faster, while SerialXML read RSS faster. These results depend on the
+adapter and machine. For example, the five Android 3-record SerialXML read
+medians ranged from 831 to 1299 ns.
+
+To isolate declaration parsing, compare the same target at `5dfc7e4` and
+`ba76ba1` in separate builds. The earlier reader used a vector of owning
+strings for declaration fields. Its 3-record medians were 896, 913 and 1353 ns
+for Android, NuGet and RSS respectively. Fixed storage removes that allocation,
+but timing differences overlap run-to-run variation. At 128 Android records
+the earlier median was slightly lower (30684 ns).
