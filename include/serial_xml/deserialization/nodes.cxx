@@ -1,3 +1,8 @@
+module;
+#ifdef __clang__
+#include <meta>
+#endif
+
 export module serial_xml:nodes;
 
 import std;
@@ -119,7 +124,7 @@ consteval bool direct_mapping() {
            direct_mapping<typename T::value_type, Depth + 1>();
   else if constexpr (std::is_class_v<T> && std::is_aggregate_v<T> && !std::formattable<T, char> &&
                      !std::ranges::range<T>) {
-    constexpr auto ctx = std::meta::access_context::current();
+    constexpr auto ctx = std::meta::access_context::unprivileged();
     if (!std::meta::bases_of(^^T, ctx).empty() || !std::meta::annotations_of(^^T).empty())
       return false;
     for (auto m : std::meta::members_of(^^T, ctx))

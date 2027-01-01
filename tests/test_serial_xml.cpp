@@ -1241,14 +1241,19 @@ struct[[= suite{}]] FromXml {
       std::vector<int> vector;
       std::array<int, 2> array;
       std::deque<std::string> deque;
+#if __has_include(<inplace_vector>)
       std::inplace_vector<int, 3> inplace;
+#endif
       std::valarray<int> valarray;
       std::vector<RangeInputItem> objects;
       [[= serial_xml::iter{"item", "list"}]] std::list<int> list;
       [[= serial_xml::no_iter]] std::vector<int> formatted;
     };
-    RangeInputRecord original{{1, 2}, {3, 4},      {"a", "b"}, {5, 6},
-                              {7, 8}, {{9}, {10}}, {11, 12},   {13, 14}};
+    RangeInputRecord original{{1, 2}, {3, 4}, {"a", "b"},
+#if __has_include(<inplace_vector>)
+                              {5, 6},
+#endif
+                              {7, 8}, {{9}, {10}}, {11, 12}, {13, 14}};
     auto xml = serial_xml::to_xml(original, false);
     auto result = serial_xml::from_xml<RangeInputRecord>(xml);
     expect_equal(xml, serial_xml::to_xml(result, false));
@@ -1588,6 +1593,7 @@ struct[[= suite{}]] FromXml {
     ForwardListInput original{{1, 2, 3}};
     auto xml = serial_xml::to_xml(original);
     expect_equal(original.values, serial_xml::from_xml<ForwardListInput>(xml).values);
+#if __has_include(<inplace_vector>)
     struct LimitedInput {
       std::inplace_vector<int, 1> values;
     };
@@ -1595,6 +1601,7 @@ struct[[= suite{}]] FromXml {
       serial_xml::from_xml<LimitedInput>(
           "<LimitedInput><values><element>1</element><element>2</element></values></LimitedInput>");
     });
+#endif
     struct ArrayInput {
       std::array<int, 2> values;
     };

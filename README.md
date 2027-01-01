@@ -1,4 +1,4 @@
-# SerialXML v1.0.4
+# SerialXML v1.0.5
 
 ![SerialXML — Modern C++ XML Serialization](assets/SerialXML.png)
 
@@ -16,16 +16,17 @@ Output: <settings revision="4"><profile_name>Test &amp; QA</profile_name></setti
 ```
 
 1. Install Docker and the VS Code Dev Containers extension. Start Docker.
-2. Clone [SerialXML](https://github.com/EJainDev/SerialXML) and open the checkout in VS Code. Choose **Open in Dev Container** (or **Dev Containers: Reopen in Container** from the Command Palette).
-3. Once setup finishes, open a terminal in the container at the repository root. Run the following commands.
+2. Clone [SerialXML](https://github.com/EJainDev/SerialXML). To reproduce the tested 1.0.5 checkout, run `git checkout 6232b5216d0ae5b18aa43541ddb8b55d3500d2a3` in the clone.
+3. Open the folder in VS Code. Choose **Dev Containers: Reopen in Container**, then select **GCC 16.2** or **Bloomberg clang-p2996**.
+4. Run these commands from the repository root inside the container. Each container sets `CC` so the builds use separate directories.
 
 ```sh
-cmake -S . -B build/launch-104 -G Ninja -DBUILD_EXAMPLES=ON -DBUILD_TESTS=OFF -DBUILD_BENCHMARKS=OFF
-cmake --build build/launch-104 --target edit_settings --parallel 1
-./build/launch-104/examples/edit_settings
+cmake -S . -B "build/quick-$CC" -G Ninja -DBUILD_EXAMPLES=ON -DBUILD_TESTS=OFF -DBUILD_BENCHMARKS=OFF
+cmake --build "build/quick-$CC" --target edit_settings --parallel 1
+"./build/quick-$CC/examples/edit_settings"
 ```
 
-**Toolchain** — Use GCC 16.1+ with C++26 reflection, annotations and `import std`, CMake 4.3.3+ and Ninja. The dev container supplies GCC 16.2 and CMake 4.4.3. Other compilers are unsupported.
+**Tested toolchains** include GCC 16.2.0 and [Bloomberg Clang 21.0.0git](docs/installation.md#bloomberg-clang) (`f72d85e5`, libc++), both with CMake 4.4.3 and Ninja. SerialXML requires CMake 4.3.3 or newer and a C++26 toolchain with reflection, annotations and `import std`.
 
 ### How the edit works
 

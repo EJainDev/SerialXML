@@ -6,17 +6,15 @@ Start with the [quick start](quickstart.md) to run `edit_settings` alone. The ot
 
 ## Run the accompanying examples
 
-From the repository root, configure a release build with examples enabled and
-benchmarks disabled:
+Run these commands from the repository root in either [dev container](installation.md#requirements).
+Each sets `CC` to select a separate output directory. Disabling benchmarks keeps
+Boost Serialization and cereal optional.
 
 ```bash
-cmake --preset release-gcc -DBUILD_EXAMPLES=ON -DBUILD_BENCHMARKS=OFF
-cmake --build --preset build-release
+out="build/examples-$CC"
+cmake -S . -B "$out" -G Ninja -DBUILD_EXAMPLES=ON -DBUILD_BENCHMARKS=OFF
+cmake --build "$out" -j2
 ```
-
-The dev container supplies the required GCC, CMake, and Ninja toolchain. Keeping
-benchmarks disabled lets you build the examples without Boost Serialization or
-cereal. The executables are written under `build/release/examples/`.
 
 ## Inspect the first program
 
@@ -41,7 +39,7 @@ includes the XML declaration.
 ## Run and check the output
 
 ```bash
-./build/release/examples/hello_world
+"$out"/examples/hello_world
 ```
 
 The application prints:
@@ -57,8 +55,8 @@ The application prints:
 Run another program by using its source filename without `.cpp`. For example:
 
 ```bash
-./build/release/examples/attributes
-./build/release/examples/deserialization
+"$out"/examples/attributes
+"$out"/examples/deserialization
 ```
 
 The attribute program shows scalar values on opening tags. The deserialization

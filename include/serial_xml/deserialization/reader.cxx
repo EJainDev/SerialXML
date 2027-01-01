@@ -1,3 +1,8 @@
+module;
+#ifdef __clang__
+#include <meta>
+#endif
+
 export module serial_xml:reader;
 
 import std;
@@ -53,7 +58,7 @@ std::string_view required_text(const xml_node& node, std::string_view name,
 template <std::meta::info M, typename Annotation>
 consteval bool annotated() {
   for (auto annotation : std::meta::annotations_of(M))
-    if (std::meta::type_of(annotation) == ^^Annotation) return true;
+    if (annotation_is(std::meta::type_of(annotation), ^^Annotation)) return true;
   return false;
 }
 
@@ -86,7 +91,7 @@ consteval std::meta::info matching_setter() {
            getter_name[3] <= 'Z')
     setter_name = "set" + getter_name.substr(3);
   std::meta::info found{};
-  for (auto candidate : std::meta::members_of(^^T, std::meta::access_context::current())) {
+  for (auto candidate : std::meta::members_of(^^T, std::meta::access_context::unprivileged())) {
     if (!std::meta::is_function(candidate) || !std::meta::has_identifier(candidate) ||
         std::meta::is_constructor(candidate) || std::meta::is_destructor(candidate) ||
         std::meta::is_static_member(candidate) || std::meta::is_const(candidate) ||
@@ -270,7 +275,7 @@ consteval std::meta::info resolve_input_member() {
     return M;
   else {
     std::meta::info found{};
-    for (auto candidate : std::meta::members_of(^^T, std::meta::access_context::current())) {
+    for (auto candidate : std::meta::members_of(^^T, std::meta::access_context::unprivileged())) {
       if (!std::meta::is_function(candidate) || !std::meta::has_identifier(candidate) ||
           std::meta::is_constructor(candidate) || std::meta::is_destructor(candidate) ||
           std::meta::is_static_member(candidate) || std::meta::is_const(candidate) ||
@@ -289,10 +294,10 @@ consteval std::meta::info resolve_input_member() {
 
 template <std::meta::info Setter, typename Schema>
 consteval bool explicitly_selected_setter() {
-  for (auto member : std::meta::members_of(^^Schema, std::meta::access_context::current())) {
+  for (auto member : std::meta::members_of(^^Schema, std::meta::access_context::unprivileged())) {
     if (!std::meta::is_function(member) || !std::meta::has_identifier(member)) continue;
     for (auto annotation : std::meta::annotations_of(member)) {
-      if ((std::meta::type_of(annotation) == ^^decltype(serial_xml::setter)) &&
+      if (annotation_is(std::meta::type_of(annotation), ^^decltype(serial_xml::setter)) &&
           std::meta::identifier_of(member) == std::meta::identifier_of(Setter))
         return true;
     }
@@ -302,7 +307,8 @@ consteval bool explicitly_selected_setter() {
 
 template <std::meta::info Setter, typename T, typename V>
 void invoke_setter(T& result, V& value) {
-  constexpr auto parameter = std::meta::type_of(std::meta::parameters_of(Setter)[0]);
+  constexpr auto parameters = std::define_static_array(std::meta::parameters_of(Setter));
+  constexpr auto parameter = std::meta::type_of(parameters.front());
   using P = [:parameter:];
   result.[:Setter:](std::forward<P>(value));
 }
@@ -375,7 +381,7 @@ void read_object(const xml_node& node, T& result) {
   std::size_t cdata_index = 0;
   bool raw_scalar_seen = false;
   static constexpr auto members =
-      std::define_static_array(std::meta::members_of(^^S, std::meta::access_context::current()));
+      std::define_static_array(std::meta::members_of(^^S, std::meta::access_context::unprivileged()));
   template for (constexpr auto m : members) {
     if constexpr (!is_skipped_member(m) && (is_serializable_member(m) || is_setter<m>())) {
       constexpr auto source = resolve_input_member<m, T>();
@@ -410,7 +416,7 @@ void read_object(const xml_node& node, T& result) {
             if (indexed) hit = &index.slots[slot];
         }
         if constexpr (m == source && std::meta::is_nonstatic_data_member(m) &&
-                      std::meta::annotations_of(m).empty() &&
+                      !has_annotations(m) &&
                       (std::is_arithmetic_v<V> || std::same_as<V, std::string>)) {
           constexpr auto key = std::meta::identifier_of(m);
           const auto text = required_text(node, key, hit);

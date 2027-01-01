@@ -44,6 +44,7 @@ jobs:
       - name: Build in Dev Container
         uses: devcontainers/ci@v0.3
         with:
+          configFile: .devcontainer/gcc/devcontainer.json
           push: never
           runCmd: |
             set -eu
@@ -63,3 +64,23 @@ jobs:
           list-tests: failed
           list-suites: failed
           max-annotations: 50
+
+  bloomberg-clang:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run tests, examples and consumer checks
+        uses: devcontainers/ci@v0.3
+        with:
+          configFile: .devcontainer/clang/devcontainer.json
+          push: never
+          runCmd: |
+            set -eu
+            export CMAKE_BUILD_PARALLEL_LEVEL=1
+            clang++ --version
+            cmake -S . -B build/clang -G Ninja -DBUILD_TESTS=ON -DBUILD_BENCHMARKS=OFF
+            cmake --build build/clang
+            ctest --test-dir build/clang --output-on-failure --no-tests=error
+            build/clang/examples/edit_settings
+            build/clang/examples/deserialization
+            cmake -DSERIAL_XML_SOURCE_DIR="$PWD" -DSERIAL_XML_BINARY_DIR="$PWD/build/clang" -P tests/consumer/run.cmake
