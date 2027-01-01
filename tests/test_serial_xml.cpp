@@ -1638,9 +1638,10 @@ struct[[= suite{}]] FromXml {
           "<?xml version='1.0' encoding='utf-8' standalone='yes'?><DeclarationInput/>");
     });
     for (auto declaration :
-         {"<?xml?>", "<?XML version='1.0'?>", "<?xml version='1.1'?>", "<?xml garbage='1'?>",
-          "<?xml version='1.0' version='1.0'?>", "<?xml version='1.0' encoding='UTF-16'?>",
-          "<?xml version='1.0' standalone='maybe'?>"}) {
+         {" <?xml version='1.0'?>", "<?xml?>", "<?XML version='1.0'?>", "<?xml version='1.1'?>",
+          "<?xml garbage='1'?>", "<?xml version='1.0' version='1.0'?>",
+          "<?xml version='1.0' encoding='UTF-16'?>", "<?xml version='1.0' standalone='maybe'?>",
+          "<?xml version='1.0' encoding='UTF-8' standalone='yes' extra='no'?>"}) {
       expect_throws<serial_xml::deserialization_error>([&] {
         serial_xml::from_xml<DeclarationInput>(std::string(declaration) + "<DeclarationInput/>");
       });

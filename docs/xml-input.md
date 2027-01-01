@@ -15,7 +15,7 @@ For task-oriented examples, see [Deserialize XML](deserialization.md).
 | Input feature | Behavior |
 | --- | --- |
 | XML version and encoding | UTF-8 XML 1.0 only. A UTF-8 BOM is accepted. |
-| Declaration | Optional; when present, starts with `version="1.0"`. Optional `encoding` must be UTF-8 (case insensitive), followed by optional `standalone="yes"` or `"no"`. |
+| Declaration | Optional; when present, must immediately follow the optional BOM and start with `version="1.0"`. Optional `encoding` must be UTF-8 (case insensitive), followed by optional `standalone="yes"` or `"no"`. |
 | Elements | Exactly one root; matching opening/closing names and self-closing elements are accepted. |
 | Attributes | Single- or double-quoted values; XML whitespace separates attributes. |
 | Comments and processing instructions | Accepted around the root and within elements. Ignored for member reconstruction. The processing-instruction target `xml` is reserved. |

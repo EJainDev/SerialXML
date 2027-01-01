@@ -109,7 +109,6 @@ class xml_reader {
   xml_node read(xml_arena& arena) {
     resource_ = &arena;
     if (input_.starts_with("\xEF\xBB\xBF")) position_ = 3;
-    whitespace();
     if (starts("<?xml") && input_.size() > position_ + 5 &&
         trim(input_.substr(position_ + 5, 1)).empty())
       declaration();
@@ -297,7 +296,9 @@ class xml_reader {
   }
   void declaration() {
     expect("<?xml");
-    std::vector<std::pair<std::string, std::string>> attributes;
+    // XML 1.0 permits only version, encoding and standalone, in that order.
+    std::array<std::pair<std::string_view, std::string_view>, 3> attributes;
+    std::size_t count = 0;
     for (;;) {
       auto before = position_;
       whitespace();
@@ -315,23 +316,25 @@ class xml_reader {
       char quote = input_[position_++];
       auto end = input_.find(quote, position_);
       if (end == std::string_view::npos) fail("Unterminated XML declaration");
-      attributes.emplace_back(std::move(key), input_.substr(position_, end - position_));
+      if (count == attributes.size()) fail("Invalid XML declaration attributes");
+      attributes[count++] = {key, input_.substr(position_, end - position_)};
       position_ = end + 1;
     }
-    if (attributes.empty() || attributes[0].first != "version" || attributes[0].second != "1.0")
+    if (count == 0 || attributes[0].first != "version" || attributes[0].second != "1.0")
       fail("XML declaration requires version 1.0");
     std::size_t index = 1;
-    if (index < attributes.size() && attributes[index].first == "encoding") {
+    if (index < count && attributes[index].first == "encoding") {
       auto encoding = attributes[index++].second;
-      for (char& c : encoding)
-        if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
-      if (encoding != "UTF-8") fail("Only UTF-8 XML is supported");
+      if (encoding.size() != 5 || (encoding[0] != 'U' && encoding[0] != 'u') ||
+          (encoding[1] != 'T' && encoding[1] != 't') ||
+          (encoding[2] != 'F' && encoding[2] != 'f') || encoding.substr(3) != "-8")
+        fail("Only UTF-8 XML is supported");
     }
-    if (index < attributes.size() && attributes[index].first == "standalone") {
+    if (index < count && attributes[index].first == "standalone") {
       auto value = attributes[index++].second;
       if (value != "yes" && value != "no") fail("Invalid standalone declaration");
     }
-    if (index != attributes.size()) fail("Invalid XML declaration attributes");
+    if (index != count) fail("Invalid XML declaration attributes");
   }
   void processing_instruction() {
     expect("<?");
