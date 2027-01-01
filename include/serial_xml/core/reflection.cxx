@@ -96,6 +96,7 @@ consteval member_metadata get_annotations() {
   bool is_cdata = false;
   bool is_no_iter = !is_stl_handled<value_m_t<source>>();
   bool is_raw = false;
+  bool text_content = false;
   bool is_skip = false;
   bool is_unpack = std::meta::is_class_type(value_m_t<source>) &&
                    !std::formattable<value_t<source>, char> && !is_stl_handled<value_m_t<source>>();
@@ -117,6 +118,10 @@ consteval member_metadata get_annotations() {
       is_no_iter = true;
     } else if constexpr (a_t == ^^decltype(::serial_xml::raw)) {
       is_raw = true;
+    } else if constexpr (a_t == ^^decltype(::serial_xml::text_content)) {
+      static_assert(std::same_as<value_t<source>, std::string>,
+                    "serial_xml::text_content requires a string");
+      text_content = true;
     } else if constexpr (a_t == ^^decltype(::serial_xml::skip)) {
       is_skip = true;
     } else if constexpr (a_t == ^^decltype(::serial_xml::unpack)) {
@@ -179,6 +184,12 @@ consteval member_metadata get_annotations() {
 
   if (has_custom_format_function) {
     is_unpack = false;
+  }
+
+  if (text_content) {
+    if (is_raw || is_cdata || is_attribute || is_unpack || iter_names)
+      throw std::invalid_argument("Conflicting serial_xml::text_content annotations");
+    is_raw = true;  // Both representations write escaped, unwrapped text.
   }
 
   if (name.empty()) {

@@ -27,6 +27,7 @@ as above, or bring the annotations into scope.
 | `[[=name{"custom_name"}]]` | Rename an attribute or element. | Also works on a class or struct to rename its root element. |
 | `[[=skip]]` | Omit a member. | Ignored by serialization and deserialization. |
 | `[[=raw]]` | Emit text without the member's enclosing tag. | For ranges, removes the outer range tag, not the item tags. Text is still XML-escaped. |
+| `[[=text_content]]` | Map a leaf element’s text to a `std::string` alongside attributes. | Reads ordinary text and CDATA together. Writes escaped text. |
 | `[[=cdata]]` | Emit the value in a CDATA section. | Produces `<![CDATA[your_content]]>`. |
 | `[[=unpack]]` | Serialize an object's members inside an enclosing element. | Uses reflection instead of `std::format`. |
 | `[[=no_unpack]]` | Format an object as text. | Disables unpacking. |

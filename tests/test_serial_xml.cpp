@@ -1168,6 +1168,31 @@ struct[[= suite{}]] FromString {
 };
 
 struct[[= suite{}]] FromXml {
+  [[= test{}]] void TextContentWithAttributes() {
+    struct[[= serial_xml::name{"string"}]] Label {
+      [[= serial_xml::attribute]] std::string name;
+      [[= serial_xml::text_content]] std::string value;
+    };
+    auto label = serial_xml::from_xml<Label>(
+        "<string name='title'>A &amp; <!--gap--><![CDATA[B < C]]>!</string>");
+    expect_equal("title", label.name);
+    expect_equal("A & B < C!", label.value);
+    expect_equal("<string name=\"title\">A &amp; B &lt; C!</string>",
+                 serial_xml::to_xml(label, false));
+    serial_xml::from_xml(label, "<string name='blank'/>");
+    expect_equal("", label.value);
+    expect_throws<serial_xml::deserialization_error>(
+        [&] { serial_xml::from_xml<Label>("<string name='bold'><b>x</b></string>"); });
+
+    struct Legacy {
+      [[= serial_xml::raw]] std::string ordinary;
+      [[= serial_xml::cdata]] std::string section;
+    };
+    auto legacy = serial_xml::from_xml<Legacy>("<Legacy>a<![CDATA[b]]>c</Legacy>");
+    expect_equal("ac", legacy.ordinary);
+    expect_equal("b", legacy.section);
+  }
+
   [[= test{}]] void NamedAttributesChildrenNestedAndSkipped() {
     struct NamedInputChild {
       int number;

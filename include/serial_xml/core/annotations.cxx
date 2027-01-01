@@ -41,6 +41,9 @@ export constexpr no_iter_ no_iter;
 struct raw_ {};
 export constexpr raw_ raw;
 
+struct text_content_ {};
+export constexpr text_content_ text_content;
+
 struct cdata_ {};
 export constexpr cdata_ cdata;
 

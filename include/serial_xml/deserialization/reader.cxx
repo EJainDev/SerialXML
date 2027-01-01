@@ -221,6 +221,12 @@ std::optional<V> read_member(const xml_node& node, std::size_t& cdata_index, boo
     if (raw_scalar_seen)
       throw deserialization_error("Multiple raw scalar members cannot be separated");
     raw_scalar_seen = true;
+    if constexpr (annotated<M, decltype(serial_xml::text_content)>()) {
+      if constexpr (optional) {
+        if (node.text.empty()) return std::nullopt;
+      }
+      return std::optional<V>{std::in_place, scalar_text(node)};
+    }
     for (const auto& part : node.text)
       if (!part.cdata) text_node.text.push_back(text_node.resource, part);
     if constexpr (optional) {
