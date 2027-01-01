@@ -7,21 +7,51 @@ For an application, choose FetchContent or an installed package. Both expose `se
 
 ## Requirements
 
-| Component | Minimum version | Notes |
-| --- | --- | --- |
-| Compiler | GCC 16.1 | C++26 reflection, annotations, and SIMD |
-| CMake | 4.3.3 | Enable experimental `import std` before `project()` |
-| Build system | Ninja | Used by the repository presets |
-| C++ standard | 26 | Required by the library |
+SerialXML requires C++26 reflection, annotations and `import std`. The project
+and its presets require CMake 4.3.3 or newer. Both verified builds use
+CMake 4.4.3 and Ninja.
 
-The dev container uses GCC 16.2.0 and CMake 4.4.3. Other compilers are not currently
-supported.
+| VS Code dev container | Tested compiler | Base image |
+| --- | --- | --- |
+| GCC 16.2 | GCC 16.2.0 with libstdc++ | `gcc:16.2.0-trixie` |
+| Bloomberg clang-p2996 | Bloomberg Clang 21.0.0git (`f72d85e5`) with libc++ | `vsavkov/clang-p2996:amd64` |
+
+For a local GCC build, start with GCC 16.1 or newer with reflection enabled.
+In VS Code, select **Dev Containers: Reopen in Container** and choose either
+configuration. Keep separate build directories and installation prefixes
+for each compiler because their module files are incompatible.
+
+### Bloomberg Clang
+
+The Clang configuration pins the P2996 image to
+`sha256:6672c4227b09efc7318695c17e8a8f696e193f451b52d885d220f593593dc1c8`.
+Use this reflection fork with its matching libc++.
+
+The Clang dev container sets `CXX=clang++`, `CXXFLAGS="-stdlib=libc++ -freflection-latest"`
+and `LD_LIBRARY_PATH=/opt/p2996/clang/lib/x86_64-unknown-linux-gnu`.
+From the checkout root inside that container, run
+
+```sh
+cmake -S . -B build/clang -G Ninja -DBUILD_TESTS=OFF -DBUILD_BENCHMARKS=OFF
+cmake --build build/clang -j2
+build/clang/examples/edit_settings
+```
+
+Keep these environment settings when configuring a separate consumer. Use
+`import serial_xml;` and link `serial_xml::serial_xml` as on GCC.
+This libc++ lacks `<simd>` and `<inplace_vector>`. Escaping uses the scalar
+path and `std::inplace_vector` support requires a library that provides it.
+Both CI jobs run the full test suite and check source and installed consumers.
+The Clang job also runs the settings and deserialization examples.
 
 ## Create a consumer application
 
-Create an empty application directory. FetchContent needs Git and network access on the first configure. The existing `v1.0.4` tag reports package version 1.0.3. Both paths below pin commit `265c6f4`, which corrects the package version to 1.0.4. Save this complete configuration as
-`CMakeLists.txt`; it selects C++26, enables standard-library modules, fetches
-SerialXML, and links the executable to its exported target.
+Create an empty application directory inside the selected container.
+Save the following as `CMakeLists.txt`. It uses Git to fetch the tested
+[SerialXML 1.0.5 checkout](https://github.com/EJainDev/SerialXML/commit/6232b5216d0ae5b18aa43541ddb8b55d3500d2a3)
+by commit. The first configure needs network access. To use a local checkout,
+add `-DFETCHCONTENT_SOURCE_DIR_SERIAL_XML=/absolute/path/to/SerialXML`
+to the consumer configure command.
 
 ### Configure CMake FetchContent
 
@@ -32,7 +62,7 @@ SerialXML, and links the executable to its exported target.
 
 ## Add the application code
 
-Save this program as `main.cpp` beside `CMakeLists.txt`:
+Save this program as `main.cpp` beside `CMakeLists.txt`.
 
 ```cpp
 import std;
@@ -55,40 +85,39 @@ module built by CMake; linking the target supplies the reflection compiler optio
 
 ## Optional alternative: install from source
 
-If you used FetchContent, skip to [building the consumer](#configure-and-build-the-consumer).
+For FetchContent, skip to [building the consumer](#configure-and-build-the-consumer).
+To install instead, start in the application directory in either dev container.
+Set `SERIAL_XML_SOURCE_DIR` to the absolute path of the tested checkout from the
+[quick start](quickstart.md). The following commands install the library under
+the application directory.
 
 ```bash
-git clone https://github.com/EJainDev/SerialXML.git
-cd SerialXML
-git checkout --detach 265c6f4b6556be5d899a4ca04db21469299133ee
-
-cmake --preset release-gcc -DBUILD_EXAMPLES=OFF -DBUILD_BENCHMARKS=OFF
-cmake --build --preset build-release
-cmake --install build/release --prefix "$HOME/.local"
+prefix="$PWD/install-$CC"
+cmake -S "$SERIAL_XML_SOURCE_DIR" -B "build-library-$CC" -G Ninja \
+  -DBUILD_TESTS=OFF -DBUILD_EXAMPLES=OFF -DBUILD_BENCHMARKS=OFF
+cmake --build "build-library-$CC" -j2
+cmake --install "build-library-$CC" --prefix "$prefix"
 ```
 
-Use the same compiler and standard-module setup shown above, then replace the
-section from `include(FetchContent)` through the end of the file with:
+In your application's `CMakeLists.txt`, keep the compiler and module setup
+through `project()`. Replace everything after it with the following lines.
 
 ```cmake
-find_package(SerialXML 1.0.4 EXACT CONFIG REQUIRED)
+find_package(SerialXML 1.0.5 EXACT CONFIG REQUIRED)
 add_executable(my_app main.cpp)
 target_link_libraries(my_app PRIVATE serial_xml::serial_xml)
 ```
 
-Configure your application with `-DCMAKE_PREFIX_PATH="$HOME/.local"` for this
-install prefix.
-Reflection compiler options and the C++26 requirement propagate from the library target.
-FetchContent builds default to disabling examples and benchmarks when embedded.
-
 ## Configure and build the consumer
 
-Save the CMake configuration as `CMakeLists.txt` alongside your `main.cpp`.
-With the required GCC selected as your C++ compiler, run:
+From the application directory, run these commands for FetchContent.
+For the installed package, append `-DCMAKE_PREFIX_PATH="$prefix"` to the
+first command in the same shell. Start with a fresh `build` directory
+when switching compiler or integration method.
 
 ```bash
 cmake -S . -B build -G Ninja
-cmake --build build
+cmake --build build -j2
 ./build/my_app
 ```
 
@@ -106,7 +135,7 @@ Restored value: 42
 
 | Symptom | Check |
 | --- | --- |
-| Reflection syntax is rejected | Use the required GCC build; a `-std=c++26` flag alone does not supply reflection support. |
+| Reflection syntax is rejected | Use a supported GCC or Bloomberg Clang build with reflection enabled. |
 | CMake rejects the experimental `import std` key | Match the opt-in key to your CMake version, before `project()`. The configuration above covers the repository's supported versions. |
 | `serial_xml` cannot be imported | Link the executable to `serial_xml::serial_xml` and let CMake build the module. |
 | A package cannot be found after source installation | Set `CMAKE_PREFIX_PATH` to the installation prefix. |

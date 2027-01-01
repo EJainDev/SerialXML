@@ -1,5 +1,7 @@
 module;
+#if __has_include(<simd>)
 #include <simd>
+#endif
 
 export module serial_xml:escaping;
 
@@ -35,10 +37,11 @@ constexpr std::string_view entity_for(unsigned char c, bool attribute) {
 // Skip printable ASCII in whole vectors. Flush contiguous runs only at
 // entities, so plain values need one copy and no per-thread mask storage.
 void append_escaped(std::string& result, std::string_view input, bool attribute = false) {
-  using bytes = std::simd::vec<char>;
-  constexpr std::size_t width = bytes::size();
   std::size_t start = 0;
   for (std::size_t i = 0; i < input.size();) {
+#if __has_include(<simd>)
+    using bytes = std::simd::vec<char>;
+    constexpr std::size_t width = bytes::size();
     if (input.size() - i >= width) {
       auto v = std::simd::partial_load<bytes>(input.data() + i, width);
       auto special = (v < char(32)) | ((v & char(0x80)) != char(0)) | (v == '<') | (v == '>') |
@@ -49,6 +52,9 @@ void append_escaped(std::string& result, std::string_view input, bool attribute 
       }
     }
     const auto end = std::min(i + width, input.size());
+#else
+    const auto end = input.size();
+#endif
     while (i < end) {
       const auto index = i;
       const auto c = static_cast<unsigned char>(input[i]);

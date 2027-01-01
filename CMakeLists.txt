@@ -11,7 +11,7 @@ set(CMAKE_CXX_MODULE_STD 1)
 
 project(
   SerialXML
-  VERSION 1.0.4
+  VERSION 1.0.5
   LANGUAGES CXX)
 
 option(BUILD_TESTS "Enable building of tests" OFF)
@@ -31,7 +31,9 @@ endif()
 add_library(serial_xml STATIC)
 target_compile_features(serial_xml PUBLIC cxx_std_26)
 add_library(serial_xml::serial_xml ALIAS serial_xml)
-target_compile_options(serial_xml PUBLIC -freflection)
+target_compile_options(serial_xml PUBLIC
+  $<$<CXX_COMPILER_ID:GNU>:-freflection>
+  $<$<CXX_COMPILER_ID:Clang>:-freflection-latest>)
 # GCC can ICE when lazily loading consteval definitions across partitions.
 target_compile_options(serial_xml PUBLIC $<$<CXX_COMPILER_ID:GNU>:-fno-module-lazy>)
 target_sources(

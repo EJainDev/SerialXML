@@ -13,7 +13,7 @@ include(FetchContent)
 FetchContent_Declare(
     serial_xml
     GIT_REPOSITORY https://github.com/EJainDev/SerialXML.git
-    GIT_TAG 265c6f4b6556be5d899a4ca04db21469299133ee
+    GIT_TAG 6232b5216d0ae5b18aa43541ddb8b55d3500d2a3 # Tested 1.0.5 checkout
 )
 FetchContent_MakeAvailable(serial_xml)
 

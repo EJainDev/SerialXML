@@ -6,7 +6,7 @@ one XML document.
 
 Use the application from [Shape an XML document](schema.md). Keep its
 `CMakeLists.txt`; you will replace `main.cpp` for this project. You need the same
-GCC reflection toolchain. Run the build commands from your application directory.
+reflection toolchain you used to build the application. Run the build commands from your application directory.
 
 ## 1. Write one book
 

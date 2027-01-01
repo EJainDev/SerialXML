@@ -27,7 +27,7 @@ Before submitting a bug report, ensure the issue hasn't been reported already. P
 
 To report compile errors, specify:
 1. The exact error message or symptom.
-2. The compiler and version (for example, GCC 16.1) and the CMake version used (for example, 4.4.3).
+2. The compiler and version (for example, GCC 16.2.0 or Bloomberg Clang 21.0.0git) and the CMake version used (for example, 4.4.3).
 3. The full compiler output / compilation log.
 4. A minimal, self-contained reproducible example (smallest code that reproduces the problem).
 5. The exact build commands or CMake preset used to reproduce the issue (for example: `cmake --preset debug-test-gcc` and `cmake --build --preset build-debug-test`).
@@ -56,25 +56,41 @@ When possible, prefer **Implement and test (PR)** so the change can be reviewed 
 
 ## Local Setup Instructions
 
-1. Clone the repository.
-2. Install GCC 16.1 and CMake 4.3.3 or higher.
-3. Configure the project using the `debug-test-gcc` preset: `cmake --preset debug-test-gcc`
-4. Build the project using the `build-debug-test` preset: `cmake --build --preset build-debug-test`
+Open your checkout in VS Code and choose **Dev Containers: Reopen in Container**.
+Select GCC 16.2 (GCC 16.2.0) or Bloomberg clang-p2996 (Clang 21.0.0git,
+`f72d85e5`, libc++). Both use CMake 4.4.3 and Ninja. The project minimum is
+CMake 4.3.3. Use the container compiler settings for C++26 reflection,
+annotations and `import std`.
+
+Run the following in either dev container from the repository root.
+Each sets `CC` to keep the two builds separate.
+
+```sh
+out="build/test-$CC"
+cmake -S . -B "$out" -G Ninja -DBUILD_TESTS=ON -DBUILD_BENCHMARKS=OFF
+cmake --build "$out" -j2
+ctest --test-dir "$out" --output-on-failure --no-tests=error
+cmake -DSERIAL_XML_SOURCE_DIR="$PWD" -DSERIAL_XML_BINARY_DIR="$PWD/$out" -P tests/consumer/run.cmake
+```
+
+The repository presets select GCC explicitly. For a GCC debug build,
+use `cmake --preset debug-test-gcc -DBUILD_BENCHMARKS=OFF` followed by
+`cmake --build --preset build-debug-test -j2` and set `out=build/debug`
+for the same test and consumer commands.
 
 ## Testing Guidelines
 
-- With `BUILD_TESTS=ON`, CMake fetches AnnoTest v1.0.0 and StructuralTuple.
+- With `BUILD_TESTS=ON`, CMake fetches the pinned AnnoTest 1.0.1 candidate
+  and StructuralTuple v1.1.
   The first configure needs Git and network access. AnnoTest links against
   the SerialXML target from this checkout. Tests are off by default.
 - Add a `[[= test{}]]` method to a suite in `tests/test_serial_xml.cpp`.
   Register new suites in `run_tests`. Use `assert_*` when later checks depend
   on success and `expect_*` to continue after a failure. Pass the expected
   value first to equality checks.
-- List cases with `build/debug/tests/serial_xml_tests --list` or run one with
-  `build/debug/tests/serial_xml_tests --filter Serialization.ReusesOutputAcrossDocuments`.
+- List cases with `"$out/tests/serial_xml_tests" --list` or run one with
+  `"$out/tests/serial_xml_tests" --filter Serialization.ReusesOutputAcrossDocuments`.
   Use `--xml-output results.xml` for a report.
-- Run the full test suite before submitting changes: `ctest --test-dir build/debug --output-on-failure --no-tests=error`
-- Check both consumer paths after a build: `cmake -DSERIAL_XML_SOURCE_DIR="$PWD" -DSERIAL_XML_BINARY_DIR="$PWD/build/debug" -P tests/consumer/run.cmake`.
 - All tests must pass. Do not break existing functionality.
 - Add new tests for new features.
 - Add regression tests for bug fixes.

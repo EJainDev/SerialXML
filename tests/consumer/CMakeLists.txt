@@ -16,7 +16,7 @@ if(SERIAL_XML_SOURCE_DIR)
     message(FATAL_ERROR "Embedded builds must default to library-only")
   endif()
 else()
-  find_package(SerialXML CONFIG REQUIRED)
+  find_package(SerialXML 1.0.5 EXACT CONFIG REQUIRED)
 endif()
 
 add_executable(consumer main.cpp)

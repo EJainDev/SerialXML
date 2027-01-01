@@ -1,3 +1,8 @@
+module;
+#ifdef __clang__
+#include <meta>
+#endif
+
 export module serial_xml:containers;
 
 import std;
@@ -23,10 +28,7 @@ auto handle_stl(std::string& result, std::string& buffer, const auto& value) -> 
   static constexpr auto m_t = std::meta::template_of(std::meta::dealias(^^T));
 
   if constexpr (!is_attribute) {
-    if constexpr (!is_no_iter &&
-                  (m_t == ^^std::vector || m_t == ^^std::array || m_t == ^^std::inplace_vector ||
-                   m_t == ^^std::deque || m_t == ^^std::forward_list || m_t == ^^std::span ||
-                   m_t == ^^std::valarray)) {
+    if constexpr (!is_no_iter && is_stl_sequence(m_t)) {
       static constexpr auto tags = get_tags<name>();
       static constexpr auto start = std::get<0>(tags);
       static constexpr auto start_size = std::get<1>(tags);

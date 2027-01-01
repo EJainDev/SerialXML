@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.0.5
+
+- Add Bloomberg Clang P2996 with libc++ alongside GCC. The public module
+  `serial_xml` and CMake target `serial_xml::serial_xml` are unchanged.
+- Provide dev containers for GCC 16.2.0 and Bloomberg Clang 21.0.0git
+  (`f72d85e5`), both with CMake 4.4.3 and Ninja.
+- Use scalar XML escaping when `<simd>` is unavailable. The tested libc++
+  also lacks `std::inplace_vector`. GCC retains both capabilities.
+- Run the full AnnoTest suite and source and installed consumer checks on
+  both compilers. Tests remain optional.
+
+## 1.0.4
+
+- Improve serialization and deserialization performance and correct the
+  CMake package version to 1.0.4. See the [historical measurements](docs/benchmarks.md).
+
 ## 1.0.3
 
 - Add the runnable `edit_settings` example. It reads an XML string into a typed

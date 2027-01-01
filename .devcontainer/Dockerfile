@@ -1,4 +1,5 @@
-FROM gcc:16.2.0-trixie
+ARG BASE=gcc:16.2.0-trixie
+FROM ${BASE}
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -7,6 +8,7 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends \
     ca-certificates \
     wget \
+    git \
     gnupg \
     python3 \
     python3-pip \
@@ -15,9 +17,10 @@ RUN apt-get update && \
     libboost-serialization-dev \
     libcereal-dev \
     && \
-    wget -qO- https://apt.llvm.org/llvm-snapshot.gpg.key \
+    wget -qO- --timeout=30 --tries=2 https://apt.llvm.org/llvm-snapshot.gpg.key \
     | gpg --dearmor -o /etc/apt/trusted.gpg.d/apt.llvm.org.gpg && \
-    echo "deb http://apt.llvm.org/trixie/ llvm-toolchain-trixie-22 main" \
+    . /etc/os-release && \
+    echo "deb https://apt.llvm.org/${VERSION_CODENAME}/ llvm-toolchain-${VERSION_CODENAME}-22 main" \
     > /etc/apt/sources.list.d/llvm.list && \
     apt-get update && \
     apt-get install -y --no-install-recommends \
@@ -26,7 +29,7 @@ RUN apt-get update && \
     rm -rf /var/lib/apt/lists/*
 
 # Install the latest CMake from Kitware's official repository.
-RUN wget https://github.com/Kitware/CMake/releases/download/v4.4.3/cmake-4.4.3-linux-x86_64.sh && bash cmake-4.4.3-linux-x86_64.sh --skip-license --prefix=/usr/local
+RUN wget -q https://github.com/Kitware/CMake/releases/download/v4.4.3/cmake-4.4.3-linux-x86_64.sh && bash cmake-4.4.3-linux-x86_64.sh --skip-license --prefix=/usr/local
 
 # cmake-format / cmakelang
 RUN python3 -m venv /opt/cmake-format && \

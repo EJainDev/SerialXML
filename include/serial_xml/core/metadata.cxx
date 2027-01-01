@@ -1,3 +1,8 @@
+module;
+#ifdef __clang__
+#include <meta>
+#endif
+
 export module serial_xml:metadata;
 
 import std;
@@ -18,7 +23,7 @@ consteval std::string_view root_name() {
     if constexpr (std::meta::has_template_arguments(a_type) &&
                   std::meta::template_of(a_type) == ^^serial_xml::name) {
       static constexpr auto a = std::meta::extract<typename[:a_type:]>(annotation);
-      return a.value;
+      return std::define_static_string(a.value);
     }
   }
   if constexpr (std::meta::has_identifier(type))
@@ -32,9 +37,13 @@ consteval std::string_view root_name() {
 }
 }  // namespace detail
 
+consteval bool has_annotations(std::meta::info member) {
+  return !std::meta::annotations_of(member).empty();
+}
+
 consteval bool is_skipped_member(std::meta::info member) {
   for (auto annotation : std::meta::annotations_of(member)) {
-    if (std::meta::type_of(annotation) == ^^decltype(::serial_xml::skip)) {
+    if (annotation_is(std::meta::type_of(annotation), ^^decltype(::serial_xml::skip))) {
       return true;
     }
   }
@@ -61,7 +70,7 @@ template <typename T>
 consteval auto make_string_to_field_map() {
   // Includes functions as well as fields. Inaccessible members and members that
   // cannot be read from a const object do not participate in serialization.
-  auto members = std::meta::members_of(^^T, std::meta::access_context::current());
+  auto members = std::meta::members_of(^^T, std::meta::access_context::unprivileged());
   std::size_t count = 0;
   for (auto member : members) {
     if (is_serializable_member(member)) {
@@ -130,7 +139,7 @@ consteval std::meta::info resolve_member() {
 template <std::meta::info container, typename T>
 consteval auto get_members() {
   static constexpr auto members = std::define_static_array(
-      std::meta::members_of(container, std::meta::access_context::current()));
+      std::meta::members_of(container, std::meta::access_context::unprivileged()));
 
   using entry = std::pair<std::meta::info, member_metadata>;
   std::vector<entry> child_annotations, attribute_annotations;

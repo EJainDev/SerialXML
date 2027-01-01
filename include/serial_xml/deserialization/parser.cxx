@@ -1,3 +1,8 @@
+module;
+#ifdef __clang__
+#include <meta>
+#endif
+
 export module serial_xml:parser;
 
 import std;
@@ -86,7 +91,7 @@ class xml_reader {
     } else {
       template for (constexpr auto m :
                     std::define_static_array(std::meta::nonstatic_data_members_of(
-                        ^^T, std::meta::access_context::current()))) {
+                        ^^T, std::meta::access_context::unprivileged()))) {
         constexpr auto key = std::meta::identifier_of(m);
         constexpr auto open = std::define_static_string("<" + std::string(key) + ">");
         constexpr auto close = std::define_static_string("</" + std::string(key) + ">");
