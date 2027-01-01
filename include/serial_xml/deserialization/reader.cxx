@@ -29,7 +29,7 @@ namespace detail {
   }
   return found;
 }
-[[gnu::always_inline]] inline std::string_view scalar_text(const xml_node& node) {
+std::string_view scalar_text(const xml_node& node) {
   if (!node.children.empty())
     throw deserialization_error("Unexpected nested element in " + std::string(node.name));
   if (node.text.empty()) return {};
@@ -484,11 +484,17 @@ export template <typename T, typename Schema = void>
 T from_xml(std::string_view xml, const std::string& fixed_name = "") {
   T result{};
   if constexpr (std::is_void_v<Schema> && !std::same_as<T, std::string> &&
-                !detail::direct_vector<T> && detail::direct_mapping<T>()) {
+                !detail::direct_vector<T> &&
+                (detail::direct_mapping<T>() ||
+                 detail::record_mapping<T>() == detail::record_kind::with_list)) {
     auto expected = fixed_name.empty() ? detail::root_name<T, T>() : fixed_name;
     if (detail::xml_name(expected)) {
       try {
-        if (detail::xml_reader(xml).direct(result, expected)) return result;
+        if constexpr (detail::direct_mapping<T>()) {
+          if (detail::xml_reader(xml).direct(result, expected)) return result;
+        } else if (detail::xml_reader(xml).records(result, expected)) {
+          return result;
+        }
       } catch (const deserialization_error&) {
         // Replay through the general reader to preserve validation and error order.
       }

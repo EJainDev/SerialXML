@@ -126,6 +126,64 @@ without modeling them. SerialXML rewrites only the mapped data.
 
 ### Example release run
 
+#### Intel Core 7 240H
+
+The baseline is `acb744e`, the typed workload branch with v1.0.5 integrated.
+Both builds used the same generated inputs, pugixml 1.16, GCC 16.2.0 and
+`-O3 -DNDEBUG -std=gnu++26 -freflection -fno-module-lazy` on Linux CPU 4
+with the Balanced power profile. Both passed `--check`.
+
+Times are nanoseconds per document. Each cell is the median of seven process
+medians. The two builds alternated which ran first in each pair. Each process
+warmed up each action for one batch and rotated the order over nine batches
+of `max(100, floor(2000000 / input_bytes))` calls. The arrows show SerialXML
+before and after. The pugixml columns use the same runs as the optimized build.
+
+| Format | Records | SerialXML read | pugi read | SerialXML write | pugi write | DOM load | DOM save |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Android | 3 | 1295 → 828 | 970 | 413 → 364 | 799 | 440 | 451 |
+| NuGet | 3 | 1339 → 658 | 794 | 371 → 303 | 827 | 353 | 345 |
+| RSS | 3 | 1987 → 1432 | 1974 | 894 → 804 | 1996 | 723 | 855 |
+| Android | 128 | 46515 → 33952 | 35703 | 13762 → 12595 | 24500 | 11547 | 14640 |
+| NuGet | 128 | 43953 → 19968 | 22720 | 11428 → 8458 | 27379 | 8256 | 10655 |
+| RSS | 128 | 51689 → 43206 | 53417 | 20273 → 17925 | 51020 | 16600 | 21672 |
+
+SerialXML took less time than the typed pugixml adapter in all seven runs
+for each read and write. The closest comparison was the 128-record Android
+read, with a 4.9% lower median. The ranges overlap (32355–37828 ns for
+SerialXML and 34036–40994 ns for pugixml). These results apply to these
+fixtures and this machine.
+
+Separate CPU sampling on the larger inputs showed time in tree construction,
+text decoding and object mapping on reads, and in escaping on writes. The
+optimized reader fills eligible ordered records directly and retries the
+general reader when the layout differs. The writer skips entity lookups for
+ordinary ASCII and estimates vector output capacity from the first record.
+
+Peak live heap bytes for one warmed operation include the returned object
+or string. A separate profiling build tracked glibc allocation sizes and
+frees, excluding fixtures, stack and library mappings.
+
+| Format | Records | SerialXML read | pugi read | SerialXML write | pugi write |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Android | 3 | 200 | 33440 | 384 | 32976 |
+| NuGet | 3 | 296 | 33648 | 368 | 33008 |
+| RSS | 3 | 576 | 34232 | 1168 | 33328 |
+| Android | 128 | 44432 → 12920 | 88736 | 15744 → 8224 | 45064 |
+| NuGet | 128 | 63240 → 12296 | 60272 | 15728 → 9616 | 90128 |
+| RSS | 128 | 73520 → 22576 | 105888 | 36880 → 19104 | 147400 |
+
+A single value in a SerialXML column means the peak was unchanged. For a
+separate process measurement, a stripped SerialXML-only driver generated
+all six fixtures, read each once and wrote each expected object once. Its
+file size fell from 252576 to 244384 bytes. Median peak resident memory
+(`wait4` over seven executions per build) fell from 3940 to 3708 KiB.
+This includes the fixtures, executable and runtime and varies across runs.
+The unstripped benchmark containing both libraries shrank from 601712 to
+599064 bytes. These sizes depend on which types the program instantiates.
+
+#### Earlier shared VM run
+
 Median nanoseconds per document on a shared AMD EPYC 9V74 VM, Linux CPU 4,
 GCC 16.2.0, `-O3 -DNDEBUG`, pugixml 1.16. Each cell is the median of five
 process medians. Each process warms each action for one batch, then rotates

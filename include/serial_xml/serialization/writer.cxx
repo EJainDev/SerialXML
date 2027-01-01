@@ -98,9 +98,23 @@ void to_xml(const T& value, std::string& result, std::string& buffer, bool first
             result.push_back('>');
           }
 
-          for (const auto& item : get_value<source>(value)) {
+          auto&& range = get_value<source>(value);
+          const auto start = result.size();
+          for (const auto& item : range) {
             if constexpr (is_unpack) {
+              const bool first_item = result.size() == start;
               to_xml(item, result, buffer, false, iter_names.first);
+              // Estimate from the first serialized record, without re-running
+              // getters. Bound speculative growth if the first item is huge.
+              if constexpr (std::meta::has_template_arguments(value_m_t<source>) &&
+                            std::meta::template_of(value_m_t<source>) == ^^std::vector) {
+                if (first_item && range.size() > 4) {
+                  auto bytes = result.size() - start;
+                  auto per_item = std::min(bytes + bytes / 8, 1024uz);
+                  if (range.size() <= (result.max_size() - start) / per_item)
+                    result.reserve(start + per_item * range.size());
+                }
+              }
             } else {
               add_child<iter_names.first, is_cdata, formatter>(result, buffer, item);
             }
@@ -157,7 +171,9 @@ void to_xml_into(std::string& result, const T& value, bool first = true,
       } else if constexpr (!field.second.is_no_iter &&
                            std::meta::has_template_arguments(value_m_t<source>) &&
                            std::meta::template_of(value_m_t<source>) == ^^std::vector) {
-        capacity += 20 * value.[:source:].size();
+        const auto count = value.[:source:].size();
+        if (!field.second.is_unpack || !field.second.iter_names.first || count <= 4)
+          capacity += 20 * count;
       }
     }
   }

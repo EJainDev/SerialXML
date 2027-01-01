@@ -37,6 +37,12 @@ constexpr std::string_view entity_for(unsigned char c, bool attribute) {
 // Skip printable ASCII in whole vectors. Flush contiguous runs only at
 // entities, so plain values need one copy and no per-thread mask storage.
 void append_escaped(std::string& result, std::string_view input, bool attribute = false) {
+  static constexpr auto special_byte = [] {
+    std::array<bool, 256> table{};
+    for (unsigned i = 0; i < table.size(); ++i)
+      table[i] = i < 32 || i >= 128 || !entity_for(i, true).empty();
+    return table;
+  }();
   std::size_t start = 0;
   for (std::size_t i = 0; i < input.size();) {
 #if __has_include(<simd>)
@@ -58,6 +64,10 @@ void append_escaped(std::string& result, std::string_view input, bool attribute 
     while (i < end) {
       const auto index = i;
       const auto c = static_cast<unsigned char>(input[i]);
+      if (!special_byte[c]) {
+        ++i;
+        continue;
+      }
       if (c < 32 || c >= 128) {
         std::uint32_t codepoint;
         if (!next_codepoint(input, i, codepoint))

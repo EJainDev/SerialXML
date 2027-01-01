@@ -6,7 +6,9 @@ module;
 export module serial_xml:nodes;
 
 import std;
+import :annotations;
 import :reflection;
+import :validation;
 import :errors;
 
 namespace serial_xml {
@@ -143,5 +145,68 @@ consteval bool direct_mapping() {
     return false;
 }
 
+// Only bind records whose complete layout is known. In particular, an
+// unwrapped list must not select the same nodes as an ordinary child.
+enum class record_kind { unsupported, scalar_fields, with_list };
+
+template <class T, int Depth = 0>
+consteval record_kind record_mapping() {
+  using enum record_kind;
+  if constexpr (Depth >= 8 || !std::is_class_v<T> || !std::is_aggregate_v<T> ||
+                std::is_const_v<T> || std::is_volatile_v<T> || std::ranges::range<T> ||
+                std::formattable<T, char> || !std::default_initializable<T>) {
+    return unsupported;
+  } else {
+    constexpr auto ctx = std::meta::access_context::unprivileged();
+    if (!std::meta::bases_of(^^T, ctx).empty()) return unsupported;
+    for (auto m : std::meta::members_of(^^T, ctx))
+      if (!std::meta::is_nonstatic_data_member(m) &&
+          (is_serializable_member(m) || !std::meta::annotations_of(m).empty()))
+        return unsupported;
+    static constexpr auto members =
+        std::define_static_array(std::meta::nonstatic_data_members_of(^^T, ctx));
+    if (members.empty()) return unsupported;
+    auto kind = scalar_fields;
+    bool content = false;
+    template for (constexpr auto m : members) {
+      if (!std::meta::has_identifier(m) || std::meta::is_bit_field(m)) return unsupported;
+      using V = [:std::meta::type_of(m):];
+      constexpr auto a = get_annotations<m>();
+      constexpr auto count = std::meta::annotations_of(m).size();
+      if constexpr (direct_vector<V>) {
+        using Item = typename V::value_type;
+        if constexpr (count != 2 || !a.is_raw || !a.iter_names.first || !a.is_unpack ||
+                      !std::move_constructible<Item> ||
+                      record_mapping<Item, Depth + 1>() != scalar_fields)
+          return unsupported;
+        else {
+          if (m != members.back() || !xml_name(a.iter_names.first)) return unsupported;
+          for (auto other : members)
+            if (other != m && std::meta::identifier_of(other) == a.iter_names.first)
+              return unsupported;
+          kind = with_list;
+        }
+      } else if constexpr (count != 0) {
+        if constexpr (count != 1 || !std::same_as<V, std::string>) return unsupported;
+        if (content) return unsupported;
+        if (!a.is_attribute) {
+          if (m != members.back() ||
+              !annotation_is(std::meta::type_of(std::meta::annotations_of(m).front()),
+                             ^^decltype(serial_xml::text_content)))
+            return unsupported;
+          content = true;
+        }
+      } else {
+        content = true;
+        if constexpr (!std::same_as<V, std::string> && !std::same_as<V, int>) {
+          constexpr auto nested = record_mapping<V, Depth + 1>();
+          if (nested == unsupported || !a.is_unpack) return unsupported;
+          if (nested == with_list) kind = with_list;
+        }
+      }
+    }
+    return kind;
+  }
+}
 }  // namespace detail
 }  // namespace serial_xml

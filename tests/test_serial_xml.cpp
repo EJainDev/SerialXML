@@ -1168,6 +1168,64 @@ struct[[= suite{}]] FromString {
 };
 
 struct[[= suite{}]] FromXml {
+  [[= test{}]] void OrderedRecordsAndReplay() {
+    struct Entry {
+      [[= serial_xml::attribute]] std::string key;
+      [[= serial_xml::text_content]] std::string value;
+      bool operator==(const Entry&) const = default;
+    };
+    struct Section {
+      int count;
+      [[ = serial_xml::raw, = serial_xml::iter{"e"} ]] std::vector<Entry> entries;
+      bool operator==(const Section&) const = default;
+    };
+    struct Document {
+      Section section;
+      bool operator==(const Document&) const = default;
+    };
+    const Document expected{{2, {{"a & b", "a\nb&c<d>"}, {"b", " "}}}};
+    const std::string first = "<e key=\"a\t&amp; b\">a\r\nb&amp;<![CDATA[c<d>]]></e>";
+    auto read = [](const std::string& body) {
+      return serial_xml::from_xml<Document>(
+          "<?xml version=\"1.0\"?>\n<doc><section>" + body + "</section></doc>", "doc");
+    };
+    expect_equal(expected, read("<count>2</count>\n" + first + "<e key=\"b\"> </e>"));
+    // A comment, single quotes or reordered fields need the tree reader.
+    expect_equal(expected, read("<count>2</count>" + first + "<!--gap--><e key='b'> </e>"));
+    expect_equal(expected, read(first + "<e key='b'> </e><count>2</count>"));
+    expect_equal(Document{{0, {}}}, read("<count>0</count>"));
+    for (auto bad : {"<e key=\"b\" key=\"c\"/>", "<e key=\"<\">x</e>", "<e key=\"b\">&bad;</e>",
+                     "<e key=\"b\"><nested/></e>", "<e key=\"b\"><![CDATA[", "<count>3</count>"}) {
+      expect_throws<serial_xml::deserialization_error>(
+          [&] { read("<count>2</count>" + first + bad); });
+    }
+  }
+
+  [[= test{}]] void RecordAttributesAndOverlappingNames() {
+    struct Row {
+      [[= serial_xml::attribute]] std::string id;
+      [[= serial_xml::attribute]] std::string name;
+      bool operator==(const Row&) const = default;
+    };
+    struct Rows {
+      [[ = serial_xml::raw, = serial_xml::iter{"row"} ]] std::vector<Row> rows;
+    };
+    const std::vector<Row> expected{{"1", "A\nB"}, {"2", "C"}};
+    auto ordered = serial_xml::from_xml<Rows>(
+        "<Rows><row id=\"1\" name=\"A&#10;B\"/><row id=\"2\" name=\"C\"/></Rows>");
+    expect_equal(expected, ordered.rows);
+    auto reordered = serial_xml::from_xml<Rows>(
+        "<Rows><row id=\"1\" name=\"A&#10;B\"/><row name=\"C\" id=\"2\"/></Rows>");
+    expect_equal(expected, reordered.rows);
+    struct Shared {
+      Row row;
+      [[ = serial_xml::raw, = serial_xml::iter{"row"} ]] std::vector<Row> rows;
+    };
+    auto shared = serial_xml::from_xml<Shared>("<Shared><row id=\"2\" name=\"C\"/></Shared>");
+    expect_equal(1uz, shared.rows.size());
+    expect_equal(shared.row, shared.rows.front());
+  }
+
   [[= test{}]] void TextContentWithAttributes() {
     struct[[= serial_xml::name{"string"}]] Label {
       [[= serial_xml::attribute]] std::string name;
