@@ -28,7 +28,7 @@ nitpick_ignore_regex = [("cpp:identifier", r"std::.*")]
 nitpick_ignore = [
     ("cpp:identifier", marker + "_")
     for marker in (
-        "attribute", "skip", "raw", "cdata", "unpack", "no_unpack", "no_iter",
+        "attribute", "skip", "raw", "text_content", "cdata", "unpack", "no_unpack", "no_iter",
         "exclude_on_empty", "optional", "setter",
     )
 ]

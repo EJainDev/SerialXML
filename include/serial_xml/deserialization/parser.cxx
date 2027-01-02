@@ -7,6 +7,7 @@ export module serial_xml:parser;
 
 import std;
 import :validation;
+import :reflection;
 import :errors;
 import :nodes;
 import :conversion;
@@ -19,7 +20,7 @@ class xml_reader {
  public:
   explicit xml_reader(std::string_view input) : input_(input) {}
 
-  bool consume(std::string_view token) {
+  [[gnu::always_inline]] inline bool consume(std::string_view token) {
     if (!input_.substr(position_).starts_with(token)) return false;
     position_ += token.size();
     return true;
@@ -111,14 +112,17 @@ class xml_reader {
            consume(root) && consume(">") && position_ == input_.size();
   }
 
+  template <class T>
+  bool records(T& result, std::string_view root) {
+    prolog();
+    if (!consume("<") || !consume(root) || !record(result, root)) return false;
+    miscellaneous();
+    return position_ == input_.size();
+  }
+
   xml_node read(xml_arena& arena) {
     resource_ = &arena;
-    if (input_.starts_with("\xEF\xBB\xBF")) position_ = 3;
-    whitespace();
-    if (starts("<?xml") && input_.size() > position_ + 5 &&
-        trim(input_.substr(position_ + 5, 1)).empty())
-      declaration();
-    miscellaneous();
+    prolog();
     xml_node root(resource_);
     element(root, 0);
     miscellaneous();
@@ -133,6 +137,103 @@ class xml_reader {
   std::string scratch_;
   std::string_view input_;
   std::size_t position_ = 0;
+
+  void prolog() {
+    if (input_.starts_with("\xEF\xBB\xBF")) position_ = 3;
+    if (starts("<?xml") && input_.size() > position_ + 5 &&
+        trim(input_.substr(position_ + 5, 1)).empty())
+      declaration();
+    miscellaneous();
+  }
+
+  bool attribute_value(std::string& value) {
+    auto end = input_.find('"', position_);
+    if (end == input_.npos) return false;
+    auto raw = input_.substr(position_, end - position_);
+    if (raw.contains('<')) return false;
+    auto text = decode(raw, true, true, &value);
+    if (text.data() != value.data()) value.assign(text);
+    position_ = end + 1;
+    return true;
+  }
+
+  // Join ordinary text and CDATA in document order. Comments, children and
+  // other markup leave the cursor short of the closing tag and trigger replay.
+  void record_text(std::string& value) {
+    if (starts("<")) {
+      value.clear();
+    } else {
+      auto text = element_text(&value);
+      if (text.data() != value.data()) value.assign(text);
+    }
+    while (consume("<![CDATA[")) {
+      auto end = input_.find("]]>", position_);
+      if (end == input_.npos) fail("Unterminated CDATA");
+      value.append(decode(input_.substr(position_, end - position_), false));
+      position_ = end + 3;
+      if (!starts("<")) value.append(element_text());
+    }
+  }
+
+  // Count tag initials in a bounded prefix, without comparing entire names.
+  // This is only a capacity hint, including for prefixes inside CDATA.
+  std::size_t record_count(char initial) const {
+    auto rest = input_.substr(position_);
+    auto length = std::min(rest.size(), 256uz * 1024);
+    std::uint32_t count = 0;
+    for (std::size_t i = 1; i < length; ++i) count += (rest[i - 1] == '<') & (rest[i] == initial);
+    return std::min<std::size_t>(count, 4096);
+  }
+
+  template <class T>
+  bool record(T& value, std::string_view tag) {
+    static constexpr auto members = std::define_static_array(
+        std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::unprivileged()));
+    template for (constexpr auto m : members) {
+      constexpr auto a = get_annotations<m>();
+      if constexpr (a.is_attribute) {
+        constexpr auto prefix = std::define_static_string(" " + std::string(a.xml_name) + "=\"");
+        if (!consume(prefix) || !attribute_value(value.[:m:])) return false;
+      }
+    }
+    if constexpr (!members.empty() && get_annotations<members.back()>().is_attribute) {
+      if (consume("/>")) return true;
+    }
+    if (!consume(">")) return false;
+    template for (constexpr auto m : members) {
+      constexpr auto a = get_annotations<m>();
+      using V = [:std::meta::type_of(m):];
+      if constexpr (direct_vector<V>) {
+        constexpr auto prefix = std::define_static_string("<" + std::string(a.iter_names.first));
+        auto& items = value.[:m:];
+        items.clear();
+        whitespace();
+        if (starts(prefix)) items.reserve(record_count(prefix[1]));
+        while (consume(prefix)) {
+          if (!record(items.emplace_back(), a.iter_names.first)) return false;
+          whitespace();
+        }
+      } else if constexpr (a.is_raw) {
+        record_text(value.[:m:]);
+      } else if constexpr (!a.is_attribute) {
+        constexpr auto open = std::define_static_string("<" + std::string(a.xml_name));
+        constexpr auto close = std::define_static_string("</" + std::string(a.xml_name) + ">");
+        whitespace();
+        if (!consume(open)) return false;
+        if constexpr (std::same_as<V, std::string>) {
+          if (!consume(">")) return false;
+          record_text(value.[:m:]);
+          if (!consume(close)) return false;
+        } else if constexpr (std::same_as<V, int>) {
+          if (!consume(">") || !ordered<false>(value.[:m:], close)) return false;
+        } else if (!record(value.[:m:], a.xml_name)) {
+          return false;
+        }
+      }
+    }
+    whitespace();
+    return consume("</") && consume(tag) && consume(">");
+  }
 
   [[noreturn]] void fail(std::string_view message) const {
     throw deserialization_error(std::string(message) + " at byte " + std::to_string(position_));
@@ -222,6 +323,10 @@ class xml_reader {
       output += static_cast<char>(0x80 | ((codepoint >> (6 * (j - 1))) & 0x3F));
   }
 
+  // Keep one copy of the UTF-8 and entity decoder across all token kinds.
+#if __has_attribute(noclone)
+  [[gnu::noclone]]
+#endif
   std::string_view decode(std::string_view value, bool entities = true, bool attribute = false,
                           std::string* destination = nullptr, bool validate_only = false) {
     if (plain_ascii(value, entities)) return value;
@@ -302,7 +407,9 @@ class xml_reader {
   }
   void declaration() {
     expect("<?xml");
-    std::vector<std::pair<std::string, std::string>> attributes;
+    // XML 1.0 permits only version, encoding and standalone, in that order.
+    std::array<std::pair<std::string_view, std::string_view>, 3> attributes;
+    std::size_t count = 0;
     for (;;) {
       auto before = position_;
       whitespace();
@@ -320,23 +427,25 @@ class xml_reader {
       char quote = input_[position_++];
       auto end = input_.find(quote, position_);
       if (end == std::string_view::npos) fail("Unterminated XML declaration");
-      attributes.emplace_back(std::move(key), input_.substr(position_, end - position_));
+      if (count == attributes.size()) fail("Invalid XML declaration attributes");
+      attributes[count++] = {key, input_.substr(position_, end - position_)};
       position_ = end + 1;
     }
-    if (attributes.empty() || attributes[0].first != "version" || attributes[0].second != "1.0")
+    if (count == 0 || attributes[0].first != "version" || attributes[0].second != "1.0")
       fail("XML declaration requires version 1.0");
     std::size_t index = 1;
-    if (index < attributes.size() && attributes[index].first == "encoding") {
+    if (index < count && attributes[index].first == "encoding") {
       auto encoding = attributes[index++].second;
-      for (char& c : encoding)
-        if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
-      if (encoding != "UTF-8") fail("Only UTF-8 XML is supported");
+      if (encoding.size() != 5 || (encoding[0] != 'U' && encoding[0] != 'u') ||
+          (encoding[1] != 'T' && encoding[1] != 't') ||
+          (encoding[2] != 'F' && encoding[2] != 'f') || encoding.substr(3) != "-8")
+        fail("Only UTF-8 XML is supported");
     }
-    if (index < attributes.size() && attributes[index].first == "standalone") {
+    if (index < count && attributes[index].first == "standalone") {
       auto value = attributes[index++].second;
       if (value != "yes" && value != "no") fail("Invalid standalone declaration");
     }
-    if (index != attributes.size()) fail("Invalid XML declaration attributes");
+    if (index != count) fail("Invalid XML declaration attributes");
   }
   void processing_instruction() {
     expect("<?");
@@ -378,6 +487,11 @@ class xml_reader {
     return decode(value, true, false, destination, validate_only);
   }
 
+  // Specializing the recursive parser for each of the first few constant
+  // depths duplicates the whole function for negligible savings.
+#if __has_attribute(noclone)
+  [[gnu::noclone]]
+#endif
   void element(xml_node& node, std::size_t depth) {
     if (depth >= 256) fail("XML nesting limit exceeded");
     expect("<");

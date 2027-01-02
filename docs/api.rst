@@ -302,6 +302,12 @@ directly in annotations; the marker types are implementation details. See
    For iterated ranges, omit the wrapper while retaining item tags. This does not
    insert unescaped XML. Multiple raw scalar input members cannot be separated.
 
+.. cpp:var:: constexpr text_content_ text_content
+
+   Map a single ``std::string`` to the containing element's complete text,
+   including CDATA. Use with attribute fields on leaves. Nested elements
+   cause a read error. Output uses ordinary XML escaping.
+
 .. cpp:var:: constexpr cdata_ cdata
 
    Emit formatted text directly into the parent as CDATA. The serializer splits

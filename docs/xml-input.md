@@ -15,7 +15,7 @@ For task-oriented examples, see [Deserialize XML](deserialization.md).
 | Input feature | Behavior |
 | --- | --- |
 | XML version and encoding | UTF-8 XML 1.0 only. A UTF-8 BOM is accepted. |
-| Declaration | Optional; when present, starts with `version="1.0"`. Optional `encoding` must be UTF-8 (case insensitive), followed by optional `standalone="yes"` or `"no"`. |
+| Declaration | Optional; when present, must immediately follow the optional BOM and start with `version="1.0"`. Optional `encoding` must be UTF-8 (case insensitive), followed by optional `standalone="yes"` or `"no"`. |
 | Elements | Exactly one root; matching opening/closing names and self-closing elements are accepted. |
 | Attributes | Single- or double-quoted values; XML whitespace separates attributes. |
 | Comments and processing instructions | Accepted around the root and within elements. Ignored for member reconstruction. The processing-instruction target `xml` is reserved. |
@@ -180,6 +180,21 @@ representations require matching conversion. Lost precision cannot be recovered.
 See [custom leaf conversion](deserialization.md) for an implementation example.
 
 ## Raw text and CDATA
+
+For a leaf with attributes, use one `text_content` string to collect all
+ordinary text and CDATA in order. For example, this maps
+`<string name="hint">Open <![CDATA[<map>]]></string>` to `"hint"` and `"Open <map>"`.
+
+```cpp
+struct[[= serial_xml::name{"string"}]] Label {
+  [[= serial_xml::attribute]] std::string name;
+  [[= serial_xml::text_content]] std::string value;
+};
+```
+
+An empty leaf gives an empty string. Nested elements throw
+`deserialization_error`. Output escapes the value as ordinary text, so CDATA
+boundaries disappear. Use this as the only content field alongside attributes.
 
 Raw scalar fields consume the parent's direct ordinary text, excluding CDATA.
 More than one selected raw scalar field cannot be separated and throws
