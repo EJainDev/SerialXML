@@ -18,11 +18,30 @@
             }
         },
         {
+            "name": "base-clang",
+            "inherits": "base-gcc",
+            "description": "A preset with Ninja and Clang P2996",
+            "cacheVariables": {
+                "CMAKE_C_COMPILER": "clang",
+                "CMAKE_CXX_COMPILER": "clang++"
+            }
+        },
+        {
             "name": "debug-gcc",
             "displayName": "Debug (GCC 16 & Ninja)",
             "inherits": "base-gcc",
             "description": "A debug preset with Ninja and GCC 16",
-            "binaryDir": "${sourceDir}/build/debug",
+            "binaryDir": "${sourceDir}/build/debug-gcc",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug"
+            }
+        },
+        {
+            "name": "debug-clang",
+            "displayName": "Debug (Clang P2996 & Ninja)",
+            "inherits": "base-clang",
+            "description": "A debug preset with Ninja and Clang P2996",
+            "binaryDir": "${sourceDir}/build/debug-clang",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug"
             }
@@ -30,6 +49,13 @@
         {
             "name": "debug-test-gcc",
             "inherits": "debug-gcc",
+            "cacheVariables": {
+                "BUILD_TESTS": true
+            }
+        },
+        {
+            "name": "debug-test-clang",
+            "inherits": "debug-clang",
             "cacheVariables": {
                 "BUILD_TESTS": true
             }
@@ -45,8 +71,25 @@
             }
         },
         {
+            "name": "release-clang",
+            "displayName": "Release (Clang P2996 & Ninja)",
+            "inherits": "base-clang",
+            "description": "A release preset with Ninja and Clang P2996",
+            "binaryDir": "${sourceDir}/build/release-clang",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release"
+            }
+        },
+        {
             "name": "release-test-gcc",
             "inherits": "release-gcc",
+            "cacheVariables": {
+                "BUILD_TESTS": true
+            }
+        },
+        {
+            "name": "release-test-clang",
+            "inherits": "release-clang",
             "cacheVariables": {
                 "BUILD_TESTS": true
             }
@@ -64,14 +107,34 @@
             "configurePreset": "debug-test-gcc"
         },
         {
+            "name": "build-debug-clang",
+            "displayName": "Build Debug (Clang)",
+            "configurePreset": "debug-clang"
+        },
+        {
+            "name": "build-debug-test-clang",
+            "displayName": "Build Debug with Tests (Clang)",
+            "configurePreset": "debug-test-clang"
+        },
+        {
             "name": "build-release",
             "displayName": "Build Release",
             "configurePreset": "release-gcc"
         },
         {
+            "name": "build-release-clang",
+            "displayName": "Build Release (Clang)",
+            "configurePreset": "release-clang"
+        },
+        {
             "name": "build-release-test",
             "displayName": "Build Release with Tests",
             "configurePreset": "release-test-gcc"
+        },
+        {
+            "name": "build-release-test-clang",
+            "displayName": "Build Release with Tests (Clang)",
+            "configurePreset": "release-test-clang"
         }
     ]
 }
